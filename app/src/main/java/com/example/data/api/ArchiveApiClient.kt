@@ -60,7 +60,7 @@ class ArchiveApiClient {
 
             val request = Request.Builder()
                 .url(url)
-                .header("User-Agent", "RetroToonTV-Leanback/1.2 (Android Leanback)")
+                .header("User-Agent", "RetroToonTV-Leanback/${com.example.BuildConfig.VERSION_NAME} (Android Leanback)")
                 .build()
 
             client.newCall(request).execute().use { response ->
@@ -122,7 +122,7 @@ class ArchiveApiClient {
             val url = "https://archive.org/metadata/$identifier/files"
             val request = Request.Builder()
                 .url(url)
-                .header("User-Agent", "RetroToonTV-Leanback/1.0 (Android Leanback)")
+                .header("User-Agent", "RetroToonTV-Leanback/${com.example.BuildConfig.VERSION_NAME} (Android Leanback)")
                 .build()
 
             client.newCall(request).execute().use { response ->

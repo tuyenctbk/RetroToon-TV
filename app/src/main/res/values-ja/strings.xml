@@ -232,4 +232,16 @@
     <string name="classic_series_section_title">🎬 名作アニメシリーズ</string>
     <string name="my_favorite_series_home_title">❤️ お気に入りシリーズ</string>
     <string name="watch_now_badge">▶ 再生</string>
+    <string name="series_superman_desc">革新的なロトスコープアニメーションを駆使したアカデミー賞ノミネートのテクニカラーヒーロー冒険活劇。</string>
+    <string name="series_popeye_desc">ほうれん草パワーの船乗り大乱闘、オリーブ救出劇、黄金期の傑作スラップスティックコメディ。</string>
+    <string name="series_betty_desc">キャブ・キャロウェイの音楽、ロトスコープダンス、不朽のジャズエイジ・シュルレアリスムアニメ。</string>
+    <string name="series_looney_desc">機知に富んだウサギ、愉快な悪戯、音楽ギャグが満載のパブリックドメイン黄金期追跡カートゥーン。</string>
+    <string name="series_casper_desc">心温まるキャスパーのデビュー作と、古典的な猫とネズミのスラップスティック・バトル。</string>
+    <string name="series_stone_age_desc">有史前の恐竜ホテルと、テレビ史上初のカラー・レトロフューチャー宇宙冒険カートゥーン。</string>
+    <string name="series_felix_desc">アニメ界初の世界的人気スター猫が贈る、鮮やかな初期テクニカラー音楽おとぎ話。</string>
+    <string name="series_keaton_desc">映画界最高峰の身体表現コメディアンたちによる伝説のドタバタ追跡劇と法廷の狂騒。</string>
+    <string name="stream_url_copied">ストリームURLをクリップボードにコピーしました</string>
+    <string name="archive_page_copied">Archive.orgのページをクリップボードにコピーしました</string>
+    <string name="stream_url_label">ストリームURL</string>
+    <string name="archive_page_label">アーカイブページ</string>
 </resources>

@@ -232,4 +232,16 @@
     <string name="classic_series_section_title">🎬 고전 만화 시리즈</string>
     <string name="my_favorite_series_home_title">❤️ 즐겨찾는 시리즈</string>
     <string name="watch_now_badge">▶ 재생</string>
+    <string name="series_superman_desc">선구적인 로토스코핑 애니메이션을 선보인 오스카상 후보작 테크니컬러 슈퍼히어로 모험.</string>
+    <string name="series_popeye_desc">시금치 힘으로 펼치는 해상 난투극, 올리브 구출 작전, 황금기 클래식 슬랩스틱 코미디.</string>
+    <string name="series_betty_desc">캡 캘러웨이의 음악, 로토스코프 댄스, 시대를 초월한 재즈 시대 초현실주의 애니메이션.</string>
+    <string name="series_looney_desc">재치 넘치는 토끼, 유쾌한 장난, 음악 개그가 가득한 황금기 퍼블릭 도메인 추격 만화.</string>
+    <string name="series_casper_desc">꼬마 유령 캐스퍼의 따뜻한 데뷔작과 클래식 고양이와 쥐 슬랩스틱 결투.</string>
+    <string name="series_stone_age_desc">선사 시대 공룡 호텔과 TV 최초의 컬러 레트로 퓨처리즘 우주 만화 모험.</string>
+    <string name="series_felix_desc">애니메이션 최초의 세계적 고양이 슈퍼스타가 펼치는 생생한 초기 테크니컬러 음악 동화.</string>
+    <string name="series_keaton_desc">영화사상 최고의 슬랩스틱 희극 배우들이 선보이는 전설적인 추격 코미디와 법정 소동.</string>
+    <string name="stream_url_copied">스트림 URL이 클립보드에 복사되었습니다</string>
+    <string name="archive_page_copied">Archive.org 페이지가 클립보드에 복사되었습니다</string>
+    <string name="stream_url_label">스트림 URL</string>
+    <string name="archive_page_label">아카이브 페이지</string>
 </resources>

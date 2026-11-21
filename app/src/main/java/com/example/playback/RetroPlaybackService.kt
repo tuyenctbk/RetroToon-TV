@@ -225,6 +225,10 @@ class RetroPlaybackService : MediaSessionService() {
         ): ListenableFuture<MediaController>? {
             attachedUiPlayer = exoPlayer
             instance?.swapSessionPlayer(exoPlayer)
+            try {
+                val serviceIntent = Intent(context, RetroPlaybackService::class.java)
+                context.startService(serviceIntent)
+            } catch (_: Exception) {}
             return try {
                 val sessionToken = SessionToken(
                     context,

@@ -232,4 +232,16 @@
     <string name="classic_series_section_title">🎬 Séries Animées Classiques</string>
     <string name="my_favorite_series_home_title">❤️ Mes Séries Favorites</string>
     <string name="watch_now_badge">▶ REGARDER</string>
+    <string name="series_superman_desc">Aventures de super-héros en Technicolor nominées aux Oscars avec une animation rotoscopique pionnière.</string>
+    <string name="series_popeye_desc">Bagarres maritimes dopées aux épinards, sauvetages d\'Olive Oyl et comédie physique classique de l\'âge d\'or.</string>
+    <string name="series_betty_desc">Animation surréaliste de l\'ère du jazz avec Cab Calloway, danse rotoscopique et courts métrages musicaux intemporels.</string>
+    <string name="series_looney_desc">Dessins animés de poursuite classiques du domaine public, lapins d\'esprit, pitreries déjantées et gags musicaux.</string>
+    <string name="series_casper_desc">Débuts chaleureux de Casper le gentil fantôme et duels slapstick classiques entre chat et souris.</string>
+    <string name="series_stone_age_desc">Hôtels de dinosaures préhistoriques et toutes premières aventures spatiales rétro-futuristes en couleur de la télévision.</string>
+    <string name="series_felix_desc">Contes de fées musicaux en Technicolor précoce avec la toute première superstar féline de l\'animation.</string>
+    <string name="series_keaton_desc">Comédies de poursuite légendaires et chaos au tribunal par les plus grands génies comiques du cinéma.</string>
+    <string name="stream_url_copied">URL de streaming copiée dans le presse-papiers</string>
+    <string name="archive_page_copied">Page Archive.org copiée dans le presse-papiers</string>
+    <string name="stream_url_label">URL de streaming</string>
+    <string name="archive_page_label">Page d\'archive</string>
 </resources>

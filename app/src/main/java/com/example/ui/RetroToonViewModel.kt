@@ -132,7 +132,8 @@ class RetroToonViewModel(application: Application) : AndroidViewModel(applicatio
             bettyList = state.bettyList,
             classicsSciFiList = state.classicsSciFiList,
             serialsList = state.serialsList,
-            favoriteSeriesIds = favIds
+            favoriteSeriesIds = favIds,
+            context = getApplication()
         )
     }
 
@@ -813,7 +814,7 @@ class RetroToonViewModel(application: Application) : AndroidViewModel(applicatio
             val resolvedUrl = candidates.firstOrNull() ?: item.getResolvedStreamUrl()
             try {
                 val clip = appContext.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                clip.setPrimaryClip(ClipData.newPlainText("Stream URL", resolvedUrl))
+                clip.setPrimaryClip(ClipData.newPlainText(appContext.getString(R.string.stream_url_label), resolvedUrl))
                 Toast.makeText(appContext, appContext.getString(R.string.mp4_link_copied_toast), Toast.LENGTH_SHORT).show()
             } catch (_: Exception) {}
         }

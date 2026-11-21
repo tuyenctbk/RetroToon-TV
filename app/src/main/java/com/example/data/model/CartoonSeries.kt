@@ -1,5 +1,8 @@
 package com.example.data.model
 
+import android.content.Context
+import com.example.R
+
 data class CartoonSeries(
     val id: String,
     val title: String,
@@ -34,7 +37,8 @@ object CartoonSeriesCatalog {
         bettyList: List<CartoonItem>,
         classicsSciFiList: List<CartoonItem>,
         serialsList: List<CartoonItem>,
-        favoriteSeriesIds: Set<String> = emptySet()
+        favoriteSeriesIds: Set<String> = emptySet(),
+        context: Context? = null
     ): List<CartoonSeries> {
         val allPool = (supermanList + popeyeList + bettyList + classicsSciFiList + serialsList).distinctBy { it.id }
 
@@ -51,7 +55,8 @@ object CartoonSeriesCatalog {
                 era = "1941–1943",
                 studio = "Fleischer Studios",
                 categoryKey = "SUPERMAN",
-                description = "Academy Award-nominated Technicolor superhero adventures featuring pioneering rotoscoped animation.",
+                description = context?.getString(R.string.series_superman_desc)
+                    ?: "Academy Award-nominated Technicolor superhero adventures featuring pioneering rotoscoped animation.",
                 thumbnailUrl = supermanList.firstOrNull()?.thumbnailUrl
                     ?: "https://archive.org/services/img/superman_the_mechanical_monsters",
                 episodeCount = supermanList.size.coerceAtLeast(8),
@@ -64,7 +69,8 @@ object CartoonSeriesCatalog {
                 era = "1933–1957",
                 studio = "Fleischer / Famous Studios",
                 categoryKey = "POPEYE",
-                description = "Spinach-fueled maritime brawls, Olive Oyl rescues, and classic golden-age physical comedy.",
+                description = context?.getString(R.string.series_popeye_desc)
+                    ?: "Spinach-fueled maritime brawls, Olive Oyl rescues, and classic golden-age physical comedy.",
                 thumbnailUrl = popeyeList.firstOrNull()?.thumbnailUrl
                     ?: "https://archive.org/services/img/popeye_patriotic_popeye",
                 episodeCount = popeyeList.size.coerceAtLeast(4),
@@ -77,7 +83,8 @@ object CartoonSeriesCatalog {
                 era = "1932–1939",
                 studio = "Fleischer Studios",
                 categoryKey = "BETTY",
-                description = "Jazz-age surrealist animation featuring Cab Calloway, rotoscoped dance, and timeless musical shorts.",
+                description = context?.getString(R.string.series_betty_desc)
+                    ?: "Jazz-age surrealist animation featuring Cab Calloway, rotoscoped dance, and timeless musical shorts.",
                 thumbnailUrl = bettyList.firstOrNull()?.thumbnailUrl
                     ?: "https://archive.org/services/img/Betty_Boop_Poor_Cinderella_1934",
                 episodeCount = bettyList.size.coerceAtLeast(4),
@@ -90,7 +97,8 @@ object CartoonSeriesCatalog {
                 era = "1941–1945",
                 studio = "Leon Schlesinger / Classic PD",
                 categoryKey = "SLAPSTICK",
-                description = "Classic public-domain golden-age chase cartoons, witty rabbits, daffy antics, and musical gags.",
+                description = context?.getString(R.string.series_looney_desc)
+                    ?: "Classic public-domain golden-age chase cartoons, witty rabbits, daffy antics, and musical gags.",
                 thumbnailUrl = looneyEpisodes.firstOrNull()?.thumbnailUrl
                     ?: "https://archive.org/services/img/a_tale_of_two_kitties",
                 episodeCount = looneyEpisodes.size.coerceAtLeast(4),
@@ -103,7 +111,8 @@ object CartoonSeriesCatalog {
                 era = "1945–1955",
                 studio = "Famous Studios",
                 categoryKey = "SLAPSTICK",
-                description = "Heartwarming debut of Casper the Friendly Ghost plus classic cat-and-mouse slapstick duels.",
+                description = context?.getString(R.string.series_casper_desc)
+                    ?: "Heartwarming debut of Casper the Friendly Ghost plus classic cat-and-mouse slapstick duels.",
                 thumbnailUrl = casperEpisodes.firstOrNull()?.thumbnailUrl
                     ?: "https://archive.org/services/img/casper_the_friendly_ghost_1945",
                 episodeCount = casperEpisodes.size.coerceAtLeast(2),
@@ -116,7 +125,8 @@ object CartoonSeriesCatalog {
                 era = "1940–1957",
                 studio = "Fleischer / Soundac",
                 categoryKey = "SLAPSTICK",
-                description = "Prehistoric dinosaur hotels and TV's very first color retro-futuristic space cartoon adventures.",
+                description = context?.getString(R.string.series_stone_age_desc)
+                    ?: "Prehistoric dinosaur hotels and TV's very first color retro-futuristic space cartoon adventures.",
                 thumbnailUrl = stoneAgeSciFiEpisodes.firstOrNull()?.thumbnailUrl
                     ?: "https://archive.org/services/img/granite_hotel",
                 episodeCount = stoneAgeSciFiEpisodes.size.coerceAtLeast(2),
@@ -129,7 +139,8 @@ object CartoonSeriesCatalog {
                 era = "1936",
                 studio = "Van Beuren Studios",
                 categoryKey = "SERIALS",
-                description = "Vivid early Technicolor musical fairy tales starring animation's first international feline superstar.",
+                description = context?.getString(R.string.series_felix_desc)
+                    ?: "Vivid early Technicolor musical fairy tales starring animation's first international feline superstar.",
                 thumbnailUrl = felixEpisodes.firstOrNull()?.thumbnailUrl
                     ?: "https://archive.org/services/img/felix_the_cat_the_goos_that_laid_the_golden_egg",
                 episodeCount = felixEpisodes.size.coerceAtLeast(2),
@@ -142,7 +153,8 @@ object CartoonSeriesCatalog {
                 era = "1922–1936",
                 studio = "Classic Comedy Serials",
                 categoryKey = "SERIALS",
-                description = "Legendary slapstick chase comedies and courtroom chaos from cinema's greatest physical comedians.",
+                description = context?.getString(R.string.series_keaton_desc)
+                    ?: "Legendary slapstick chase comedies and courtroom chaos from cinema's greatest physical comedians.",
                 thumbnailUrl = slapstickEpisodes.firstOrNull()?.thumbnailUrl
                     ?: "https://archive.org/services/img/CopsbusterKeaton",
                 episodeCount = slapstickEpisodes.size.coerceAtLeast(2),

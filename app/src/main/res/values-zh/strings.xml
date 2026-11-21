@@ -232,4 +232,16 @@
     <string name="classic_series_section_title">🎬 经典动画系列</string>
     <string name="my_favorite_series_home_title">❤️ 我收藏的系列</string>
     <string name="watch_now_badge">▶ 播放</string>
+    <string name="series_superman_desc">荣获奥斯卡提名的特艺七彩超级英雄动画短片，展现了开创性的转描动画技术。</string>
+    <string name="series_popeye_desc">菠菜赋能的海上乱斗、奥利弗救援大作战以及经典的黄金时代动作喜剧。</string>
+    <string name="series_betty_desc">爵士时代的超现实主义动画，由卡布·卡洛威配乐，融合转描舞蹈与永恒的音乐短片。</string>
+    <string name="series_looney_desc">公有领域的黄金时代经典追逐动画，诙谐的机智兔子、搞怪滑稽动作与音乐笑料。</string>
+    <string name="series_casper_desc">温情满满的鬼马小精灵卡斯珀出道作，以及经典的猫鼠追逐滑稽决斗。</string>
+    <string name="series_stone_age_desc">史前恐龙酒店与电视史上第一部全彩复古未来主义太空卡通大冒险。</string>
+    <string name="series_felix_desc">由动画史上首位享誉国际的猫咪巨星主演的生动早期特艺七彩音乐童话。</string>
+    <string name="series_keaton_desc">电影界最伟大的肢体幽默喜剧大师带来的传奇追逐喜剧与法庭大混乱。</string>
+    <string name="stream_url_copied">流媒体链接已复制到剪贴板</string>
+    <string name="archive_page_copied">Archive.org 页面已复制到剪贴板</string>
+    <string name="stream_url_label">流媒体链接</string>
+    <string name="archive_page_label">存档页面</string>
 </resources>

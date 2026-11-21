@@ -767,7 +767,7 @@ fun RetroPlayerScreen(
             },
             update = { view ->
                 view.resizeMode = resizeMode
-                view.keepScreenOn = isPlaying || isBuffering || isResolving || isEnded
+                view.keepScreenOn = true
             },
             modifier = Modifier.fillMaxSize()
         )

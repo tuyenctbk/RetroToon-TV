@@ -114,17 +114,12 @@ fun RetroToonApp(
     val context = androidx.compose.ui.platform.LocalContext.current
 
     // Keep Android TV & mobile screen awake whenever the video player is active
-    DisposableEffect(uiState.playingItem != null) {
+    LaunchedEffect(uiState.playingItem != null) {
         val window = (context as? android.app.Activity)?.window
         if (uiState.playingItem != null) {
             window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         } else {
             window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        }
-        onDispose {
-            if (uiState.playingItem == null) {
-                window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-            }
         }
     }
 

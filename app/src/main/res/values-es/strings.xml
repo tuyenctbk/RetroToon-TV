@@ -232,4 +232,16 @@
     <string name="classic_series_section_title">🎬 Series de Caricaturas Clásicas</string>
     <string name="my_favorite_series_home_title">❤️ Mis Series Favoritas</string>
     <string name="watch_now_badge">▶ VER</string>
+    <string name="series_superman_desc">Aventuras de superhéroes en Technicolor nominadas al Óscar con innovadora animación por rotoscopia.</string>
+    <string name="series_popeye_desc">Peleas marítimas impulsadas por espinacas, rescates de Olivia y clásica comedia física de la época dorada.</string>
+    <string name="series_betty_desc">Animación surrealista de la era del jazz con Cab Calloway, baile por rotoscopia y cortometrajes musicales eternos.</string>
+    <string name="series_looney_desc">Clásicos dibujos animados de persecución de la época dorada en dominio público, conejos ingeniosos y bromas musicales.</string>
+    <string name="series_casper_desc">Conmovedor debut de Gasparín el fantasma amistoso más clásicos duelos cómicos del gato y el ratón.</string>
+    <string name="series_stone_age_desc">Hoteles préhistoricos de dinosaurios y las primeras aventuras espaciales retrofuturistas a color de la televisión.</string>
+    <string name="series_felix_desc">Vívidos cuentos de hadas musicales en Technicolor temprano protagonizados por la primera superestrella felina de la animación.</string>
+    <string name="series_keaton_desc">Legendarias comedias de persecución y caos en los tribunales de los más grandes comediantes del cine.</string>
+    <string name="stream_url_copied">URL de transmisión copiada al portapapeles</string>
+    <string name="archive_page_copied">Página de Archive.org copiada al portapapeles</string>
+    <string name="stream_url_label">URL de transmisión</string>
+    <string name="archive_page_label">Página de archivo</string>
 </resources>

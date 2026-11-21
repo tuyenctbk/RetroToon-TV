@@ -232,4 +232,16 @@
     <string name="classic_series_section_title">🎬 Классические мультсериалы</string>
     <string name="my_favorite_series_home_title">❤️ Мои любимые сериалы</string>
     <string name="watch_now_badge">▶ СМОТРЕТЬ</string>
+    <string name="series_superman_desc">Номинированные на «Оскар» приключения супергероя в Technicolor с новаторской ротоскопической анимацией.</string>
+    <string name="series_popeye_desc">Морские потасовки под шпинатом, спасение Олив Ойл и классическая комедия золотого века анимации.</string>
+    <string name="series_betty_desc">Сюрреалистическая анимация эпохи джаза с Кэбом Кэллоуэем, танцами в ротоскопе и вечной музыкой.</string>
+    <string name="series_looney_desc">Классические погони золотого века в общественном достоянии, остроумные кролики и музыкальные шутки.</string>
+    <string name="series_casper_desc">Трогательный дебют дружелюбного привидения Каспера и классические потасовки кота и мыши.</string>
+    <string name="series_stone_age_desc">Доисторические отели с динозаврами и самые первые цветные ретро-футуристические космические мультфильмы на ТВ.</string>
+    <string name="series_felix_desc">Красочные музыкальные сказки в раннем Technicolor с первой мировой кошачьей суперзвездой анимации.</string>
+    <string name="series_keaton_desc">Легендарные погони и хаос в зале суда от величайших комиков мирового кинематографа.</string>
+    <string name="stream_url_copied">Ссылка на трансляцию скопирована в буфер обмена</string>
+    <string name="archive_page_copied">Страница Archive.org скопирована в буфер обмена</string>
+    <string name="stream_url_label">Ссылка на поток</string>
+    <string name="archive_page_label">Страница архива</string>
 </resources>

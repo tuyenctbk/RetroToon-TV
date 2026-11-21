@@ -232,4 +232,16 @@
     <string name="classic_series_section_title">🎬 Séries de Desenhos Clássicos</string>
     <string name="my_favorite_series_home_title">❤️ Minhas Séries Favoritas</string>
     <string name="watch_now_badge">▶ ASSISTIR</string>
+    <string name="series_superman_desc">Aventuras de super-heróis em Technicolor indicadas ao Oscar com animação rotoscópica pioneira.</string>
+    <string name="series_popeye_desc">Brigas marítimas movidas a espinafre, resgates de Olívia Palito e comédia física clássica da era de ouro.</string>
+    <string name="series_betty_desc">Animação surrealista da era do jazz com Cab Calloway, dança rotoscópica e curtas musicais atemporais.</string>
+    <string name="series_looney_desc">Desenhos clássicos de perseguição da era de ouro em domínio público, coelhos espertos e piadas musicais.</string>
+    <string name="series_casper_desc">Estreia comovente do Gasparzinho, o Fantasminha Camarada, e duelos cômicos clássicos de gato e rato.</string>
+    <string name="series_stone_age_desc">Hotéis pré-históricos de dinossauros e as primeiras aventuras espaciais retrofuturistas coloridas da TV.</string>
+    <string name="series_felix_desc">Contos de fadas musicais vívidos em Technicolor com a primeira superestrela felina da animação.</string>
+    <string name="series_keaton_desc">Comédias lendárias de perseguição e caos no tribunal dos maiores comediantes físicos do cinema.</string>
+    <string name="stream_url_copied">URL de transmissão copiada para a área de transferência</string>
+    <string name="archive_page_copied">Página do Archive.org copiada para a área de transferência</string>
+    <string name="stream_url_label">URL de transmissão</string>
+    <string name="archive_page_label">Página do arquivo</string>
 </resources>

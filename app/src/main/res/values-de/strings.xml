@@ -232,4 +232,16 @@
     <string name="classic_series_section_title">🎬 Klassische Zeichentrickserien</string>
     <string name="my_favorite_series_home_title">❤️ Meine Lieblingsserien</string>
     <string name="watch_now_badge">▶ ANSEHEN</string>
+    <string name="series_superman_desc">Oscar-nominierte Technicolor-Superheldenabenteuer mit wegweisender Rotoskopie-Animation.</string>
+    <string name="series_popeye_desc">Spinatgeladene Seemannskämpfe, Rettungen von Olivia Oyl und klassische Slapstick-Comedy des goldenen Zeitalters.</string>
+    <string name="series_betty_desc">Surrealistische Animation der Jazz-Ära mit Cab Calloway, Rotoskopie-Tanz und zeitlosen musikalischen Kurzfilmen.</string>
+    <string name="series_looney_desc">Klassische gemeinfreie Verfolgungs-Cartoons des goldenen Zeitalters, gewitzte Hasen, verrückte Streiche und musikalische Gags.</string>
+    <string name="series_casper_desc">Herzerwärmendes Debüt von Casper dem freundlichen Geist sowie klassische Katz-und-Maus-Slapstick-Duelle.</string>
+    <string name="series_stone_age_desc">Prähistorische Dinosaurier-Hotels und die allerersten farbigen retro-futuristischen Weltraum-Cartoon-Abenteuer des Fernsehens.</string>
+    <string name="series_felix_desc">Farbenfrohe frühe Technicolor-Märchen mit dem ersten internationalen Katzen-Superstar der Animation.</string>
+    <string name="series_keaton_desc">Legendäre Slapstick-Verfolgungskomödien und Gerichtssaal-Chaos von den größten Komikern der Filmgeschichte.</string>
+    <string name="stream_url_copied">Stream-URL in die Zwischenablage kopiert</string>
+    <string name="archive_page_copied">Archive.org-Seite in die Zwischenablage kopiert</string>
+    <string name="stream_url_label">Stream-URL</string>
+    <string name="archive_page_label">Archiv-Seite</string>
 </resources>

@@ -304,9 +304,9 @@ class ExampleRobolectricTest {
   }
 
   @Test
-  fun `verify versionCode and versionName updated to 3 and 1_2`() {
-    assertEquals(3, BuildConfig.VERSION_CODE)
-    assertEquals("1.2", BuildConfig.VERSION_NAME)
+  fun `verify versionCode and versionName updated to 4 and 1_3`() {
+    assertEquals(4, BuildConfig.VERSION_CODE)
+    assertEquals("1.3", BuildConfig.VERSION_NAME)
   }
 
   @Test

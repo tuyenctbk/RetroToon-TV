@@ -795,7 +795,7 @@ fun CartoonDetailDialog(
                                         context.startActivity(intent)
                                     } catch (_: Exception) {
                                         val clip = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                        clip.setPrimaryClip(ClipData.newPlainText("Archive Page", cartoon.archiveDetailsUrl))
+                                        clip.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.archive_page_label), cartoon.archiveDetailsUrl))
                                         Toast.makeText(context, context.getString(R.string.archive_url_copied_toast), Toast.LENGTH_SHORT).show()
                                     }
                                 },
@@ -831,7 +831,7 @@ fun CartoonDetailDialog(
                                         onCopyStreamUrl(cartoon)
                                     } else {
                                         val clip = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                        clip.setPrimaryClip(ClipData.newPlainText("Stream URL", cartoon.getResolvedStreamUrl()))
+                                        clip.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.stream_url_label), cartoon.getResolvedStreamUrl()))
                                         Toast.makeText(context, context.getString(R.string.stream_link_copied_toast), Toast.LENGTH_SHORT).show()
                                     }
                                 },

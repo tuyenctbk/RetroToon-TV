@@ -232,4 +232,16 @@
     <string name="classic_series_section_title">🎬 Classic Cartoon Series</string>
     <string name="my_favorite_series_home_title">❤️ My Favorite Series</string>
     <string name="watch_now_badge">▶ WATCH</string>
+    <string name="series_superman_desc">Academy Award-nominated Technicolor superhero adventures featuring pioneering rotoscoped animation.</string>
+    <string name="series_popeye_desc">Spinach-fueled maritime brawls, Olive Oyl rescues, and classic golden-age physical comedy.</string>
+    <string name="series_betty_desc">Jazz-age surrealist animation featuring Cab Calloway, rotoscoped dance, and timeless musical shorts.</string>
+    <string name="series_looney_desc">Classic public-domain golden-age chase cartoons, witty rabbits, daffy antics, and musical gags.</string>
+    <string name="series_casper_desc">Heartwarming debut of Casper the Friendly Ghost plus classic cat-and-mouse slapstick duels.</string>
+    <string name="series_stone_age_desc">Prehistoric dinosaur hotels and TV\'s very first color retro-futuristic space cartoon adventures.</string>
+    <string name="series_felix_desc">Vivid early Technicolor musical fairy tales starring animation\'s first international feline superstar.</string>
+    <string name="series_keaton_desc">Legendary slapstick chase comedies and courtroom chaos from cinema\'s greatest physical comedians.</string>
+    <string name="stream_url_copied">Stream URL copied to clipboard</string>
+    <string name="archive_page_copied">Archive.org page copied to clipboard</string>
+    <string name="stream_url_label">Stream URL</string>
+    <string name="archive_page_label">Archive Page</string>
 </resources>

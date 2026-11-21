@@ -232,4 +232,16 @@
     <string name="classic_series_section_title">🎬 Serie di Cartoni Classici</string>
     <string name="my_favorite_series_home_title">❤️ Le Mie Serie Preferite</string>
     <string name="watch_now_badge">▶ GUARDA</string>
+    <string name="series_superman_desc">Avventure di supereroi in Technicolor nominate agli Oscar con pionieristica animazione al rotoscopio.</string>
+    <string name="series_popeye_desc">Risse marittime a base di spinaci, salvataggi di Olivia e classica commedia slapstick dell\'epoca d\'oro.</string>
+    <string name="series_betty_desc">Animazione surrealista dell\'era del jazz con Cab Calloway, danza al rotoscopio e cortometraggi musicali senza tempo.</string>
+    <string name="series_looney_desc">Cartoni animati classici di inseguimento del dominio pubblico, conigli astuti, buffonate stravaganti e gag musicali.</string>
+    <string name="series_casper_desc">Commovente debutto di Casper il fantasma gentile e classici duelli slapstick tra gatto e topo.</string>
+    <string name="series_stone_age_desc">Hotel preistorici di dinosauri e le primissime avventure spaziali retro-futuristiche a colori della TV.</string>
+    <string name="series_felix_desc">Vivaci fiabe musicali in Technicolor con la prima superstar felina della storia dell\'animazione.</string>
+    <string name="series_keaton_desc">Leggendarie commedie slapstick di inseguimento e caos in tribunale dai più grandi comici del cinema.</string>
+    <string name="stream_url_copied">URL dello streaming copiato negli appunti</string>
+    <string name="archive_page_copied">Pagina Archive.org copiata negli appunti</string>
+    <string name="stream_url_label">URL di streaming</string>
+    <string name="archive_page_label">Pagina di archivio</string>
 </resources>
