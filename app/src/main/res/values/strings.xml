@@ -45,7 +45,7 @@
     <string name="support">Support</string>
     <string name="support_title">Support RetroToon</string>
     <string name="support_banner_title">Enjoying Classic Cartoons?</string>
-    <string name="support_banner_subtitle">Keep RetroToon 100% ad-free &amp; support rare preservation.</string>
+    <string name="support_banner_subtitle" formatted="false">Keep RetroToon 100% ad-free &amp; support rare preservation.</string>
     <string name="recently_watched">Recently Watched</string>
     <string name="continue_watching">Continue Watching</string>
     <string name="clear_history">Clear History</string>
@@ -110,15 +110,15 @@
     <string name="consulting_archives">Consulting film archives...</string>
     <string name="update_byok_key">Update Personal Gemini Key (BYOK)</string>
     <string name="use_byok_key">Use Your Own Gemini Key (Optional)</string>
-    <string name="byok_disclaimer">Optional: Enter your own Google AI Studio Gemini API Key to enable live cloud Q&amp;A at your own quota. Leave blank to use the 100% free built-in On-Device Historian.</string>
+    <string name="byok_disclaimer" formatted="false">Optional: Enter your own Google AI Studio Gemini API Key to enable live cloud Q&amp;A at your own quota. Leave blank to use the 100% free built-in On-Device Historian.</string>
     <string name="byok_hint">AIzaSy... (stored locally on your device)</string>
     <string name="save">Save</string>
     <string name="copy_link">Copy Link</string>
     <string name="support_indie_preservation">Support Indie Preservation</string>
-    <string name="donation_header_subtitle">100% Free • Ad-Free • Public Domain</string>
+    <string name="donation_header_subtitle" formatted="false">100% Free • Ad-Free • Public Domain</string>
     <string name="active_supporter_status">★ Active Supporter Status</string>
     <string name="thank_you_support">Thank you for supporting classic animation restoration!</string>
-    <string name="donation_body_text">Voluntary contributions keep RetroToon TV 100% ad-free and assist in digitizing rare Fleischer &amp; Van Beuren cartoons.</string>
+    <string name="donation_body_text" formatted="false">Voluntary contributions keep RetroToon TV 100% ad-free and assist in digitizing rare Fleischer &amp; Van Beuren cartoons.</string>
     <string name="choose_tip_amount">Choose a Tip Amount</string>
     <string name="buy_coffee_kofi">Buy Me a Coffee on Ko-fi</string>
     <string name="kofi_description">A flexible tip jar for indie open-source applications. Support public domain film digitization with any amount.</string>
@@ -208,7 +208,7 @@
     <string name="live_ch4_tagline">Betty Boop, Felix the Cat &amp; Early 1930s Gems</string>
     <string name="home_live_banner_title">24/7 Live TV Cartoon Channels</string>
     <string name="home_live_banner_subtitle">%1$d nonstop classic channels on air right now • Tap for TV Guide</string>
-    <string name="search_pd_vault_title">100% Free &amp; Legal Public Domain Archive</string>
+    <string name="search_pd_vault_title" formatted="false">100% Free &amp; Legal Public Domain Archive</string>
     <string name="search_pd_vault_body">\"%1$s\" is a copyrighted studio franchise and can\'t be streamed here. Try these beloved golden-age Public Domain classics instead:</string>
     <string name="search_empty_pd_hint">Try a Public Domain classic like Superman, Popeye, Looney Tunes, Casper, Stone Age, or Colonel Bleep.</string>
     <string name="nav_favorites">Favorites</string>
@@ -313,7 +313,7 @@
     <string name="trivia_bleep">Premiering in 1957, \'Colonel Bleep\' holds the distinction of being the very first animated cartoon series ever produced in color specifically for television.</string>
     <string name="trivia_woody">Mel Blanc originally performed Woody Woodpecker\'s iconic staccato laugh before voice actor Ben Hardaway took over the role in 1941.</string>
     <string name="trivia_felix">In 1928, a paper-mache statue of Felix the Cat became the very first image ever broadcast by RCA\'s experimental mechanical television transmitter!</string>
-    <string name="trivia_keaton">Buster Keaton insisted on performing his own high-risk physical stunts without camera cuts so theater audiences knew the gag was 100% real.</string>
+    <string name="trivia_keaton" formatted="false">Buster Keaton insisted on performing his own high-risk physical stunts without camera cuts so theater audiences knew the gag was 100% real.</string>
     <string name="trivia_pre1935">Early 1930s ink-and-paint artists hand-traced up to 10,000 individual celluloid frames for a single 7-minute theatrical short.</string>
     <string name="trivia_default">Before home television became widespread, theatrical cartoon shorts like \'%1$s\' (%2$s) were screened alongside newsreels in movie palaces.</string>
 
@@ -422,7 +422,7 @@
     <string name="playlist_icon_label">Playlist Theme</string>
     <string name="playlist_create_confirm">Create Playlist</string>
     <string name="playlists_empty_title">Create Your Own Cartoon Lineups</string>
-    <string name="playlists_empty_subtitle">Group classic shorts into custom playlists like Saturday Morning or Bedtime — stored 100% locally on your device.</string>
+    <string name="playlists_empty_subtitle" formatted="false">Group classic shorts into custom playlists like Saturday Morning or Bedtime — stored 100% locally on your device.</string>
     <string name="add_to_playlist_action">Add to Playlist</string>
     <string name="add_to_playlist_title">Add to Playlist</string>
     <string name="add_to_playlist_new_quick">+ Create New Playlist &amp; Add</string>

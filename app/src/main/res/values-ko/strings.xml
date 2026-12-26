@@ -45,7 +45,7 @@
     <string name="support">후원하기</string>
     <string name="support_title">RetroToon 후원</string>
     <string name="support_banner_title">빈티지 만화를 즐겁게 감상하고 계신가요?</string>
-    <string name="support_banner_subtitle">100% 무광고 유지와 희귀 고전 애니메이션 보존을 응원해 주세요.</string>
+    <string name="support_banner_subtitle" formatted="false">100% 무광고 유지와 희귀 고전 애니메이션 보존을 응원해 주세요.</string>
     <string name="recently_watched">최근 시청한 영상</string>
     <string name="continue_watching">이어보기</string>
     <string name="clear_history">시청 기록 삭제</string>
@@ -110,15 +110,15 @@
     <string name="consulting_archives">필름 아카이브 조회 중...</string>
     <string name="update_byok_key">개인 Gemini 키 변경 (BYOK)</string>
     <string name="use_byok_key">개인 Gemini 키 사용 (선택 사항)</string>
-    <string name="byok_disclaimer">선택 사항: Google AI Studio Gemini API 키를 입력하여 본인의 할당량으로 실시간 질문할 수 있습니다. 비워두시면 100% 무료 내장 온디바이스 역사학자가 작동합니다.</string>
+    <string name="byok_disclaimer" formatted="false">선택 사항: Google AI Studio Gemini API 키를 입력하여 본인의 할당량으로 실시간 질문할 수 있습니다. 비워두시면 100% 무료 내장 온디바이스 역사학자가 작동합니다.</string>
     <string name="byok_hint">AIzaSy... (기기 내부에만 안전하게 저장)</string>
     <string name="save">저장</string>
     <string name="copy_link">링크 복사</string>
     <string name="support_indie_preservation">인디 보존 활동 후원하기</string>
-    <string name="donation_header_subtitle">100% 무료 • 무광고 • 퍼블릭 도메인</string>
+    <string name="donation_header_subtitle" formatted="false">100% 무료 • 무광고 • 퍼블릭 도메인</string>
     <string name="active_supporter_status">★ 활성 후원자 상태</string>
     <string name="thank_you_support">클래식 애니메이션 복원 후원에 감사드립니다!</string>
-    <string name="donation_body_text">자발적인 후원은 RetroToon TV를 완전 무광고로 유지하고 희귀 애니메이션 필름을 디지털화하는 데 사용됩니다.</string>
+    <string name="donation_body_text" formatted="false">자발적인 후원은 RetroToon TV를 완전 무광고로 유지하고 희귀 애니메이션 필름을 디지털화하는 데 사용됩니다.</string>
     <string name="choose_tip_amount">후원 금액 선택</string>
     <string name="buy_coffee_kofi">Ko-fi에서 커피 후원하기</string>
     <string name="kofi_description">인디 오픈소스 프로젝트를 위한 후원 플랫폼입니다. 원하는 금액으로 퍼블릭 도메인 필름 디지털화를 응원하세요.</string>
@@ -208,7 +208,7 @@
     <string name="live_ch4_tagline">베티 룹, 펠릭스 더 캣 &amp; 1930년대 명작</string>
     <string name="home_live_banner_title">24/7 라이브 TV 만화 채널</string>
     <string name="home_live_banner_subtitle">지금 %1$d개 고전 채널 방송 중 • 탭하여 편성표 보기</string>
-    <string name="search_pd_vault_title">100% 무료·합법 퍼블릭 도메인 아카이브</string>
+    <string name="search_pd_vault_title" formatted="false">100% 무료·합법 퍼블릭 도메인 아카이브</string>
     <string name="search_pd_vault_body">\"%1$s\" 작품은 저작권 보호 콘텐츠로 스트리밍할 수 없습니다. 대신 이 퍼블릭 도메인 명작을 만나보세요:</string>
     <string name="search_empty_pd_hint">Superman, Popeye, Looney Tunes, Casper, Stone Age 또는 Colonel Bleep을 검색해 보세요.</string>
     <string name="nav_favorites">즐겨찾기</string>
@@ -313,7 +313,7 @@
     <string name="trivia_bleep">1957년 첫 방영된 \'Colonel Bleep\'은 TV용으로 제작된 사상 최초의 컬러 애니메이션 시리즈라는 기록을 보유하고 있습니다.</string>
     <string name="trivia_woody">딱따구리 우디의 상징적인 스타카토 웃음소리는 1941년 벤 하다웨이가 넘겨받기 전까지 멜 블랭크가 처음 연기했습니다.</string>
     <string name="trivia_felix">1928년 고양이 펠릭스의 종이 공예 인형은 RCA의 실험용 기계식 TV 송신기로 송출된 인류 최초의 영상이 되었습니다!</string>
-    <string name="trivia_keaton">버스터 키튼은 관객이 모든 개그가 100% 실제임을 알 수 있도록 카메라 컷 없이 위험한 스턴트를 직접 수행하는 원칙을 지켰습니다.</string>
+    <string name="trivia_keaton" formatted="false">버스터 키튼은 관객이 모든 개그가 100% 실제임을 알 수 있도록 카메라 컷 없이 위험한 스턴트를 직접 수행하는 원칙을 지켰습니다.</string>
     <string name="trivia_pre1935">1930년대 초 잉크 및 채색 아티스트들은 7분짜리 단편 하나를 완성하기 위해 최대 10,000장의 셀룰로이드 프레임을 손으로 직접 옮겨 그렸습니다.</string>
     <string name="trivia_default">가정용 TV가 보급되기 전에는 \'%1$s\' (%2$s) 같은 극장용 단편 만화가 대형 영화관에서 뉴스릴과 함께 상영되었습니다.</string>
 
@@ -422,7 +422,7 @@
     <string name="playlist_icon_label">재생목록 테마</string>
     <string name="playlist_create_confirm">재생목록 만들기</string>
     <string name="playlists_empty_title">나만의 만화 편성표 만들기</string>
-    <string name="playlists_empty_subtitle">토요일 아침이나 취침 전처럼 클래식 단편을 맞춤 재생목록으로 모아보세요 — 기기에 100% 로컬 저장됩니다.</string>
+    <string name="playlists_empty_subtitle" formatted="false">토요일 아침이나 취침 전처럼 클래식 단편을 맞춤 재생목록으로 모아보세요 — 기기에 100% 로컬 저장됩니다.</string>
     <string name="add_to_playlist_action">재생목록에 추가</string>
     <string name="add_to_playlist_title">재생목록에 추가</string>
     <string name="add_to_playlist_new_quick">+ 새 재생목록 만들고 추가</string>

@@ -1,6 +1,7 @@
 package com.example
 
 import android.app.PictureInPictureParams
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
@@ -9,6 +10,8 @@ import android.os.Build
 import android.os.Bundle
 import android.util.Rational
 import android.view.WindowManager
+import java.io.ByteArrayOutputStream
+import java.io.IOException
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -25,10 +28,14 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.example.data.backup.LibraryBackupManager
 import com.example.data.local.SmartPlaylistsEngine
 import com.example.ui.RetroToonViewModel
@@ -61,7 +68,9 @@ class MainActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.parseColor("#09080D"))
         )
-        handleDeepLinkIntent(intent)
+        if (savedInstanceState == null) {
+            handleDeepLinkIntent(intent)
+        }
         setContent {
             RetroToonTheme {
                 RetroToonApp(
@@ -181,19 +190,29 @@ fun RetroToonApp(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val keyboardController = LocalSoftwareKeyboardController.current
+    val coroutineScope = rememberCoroutineScope()
 
     val exportBackupLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
     ) { uri ->
         if (uri != null) {
-            try {
-                val json = viewModel.exportLibraryBackupJson()
-                context.contentResolver.openOutputStream(uri)?.use { out ->
-                    out.write(json.toByteArray(Charsets.UTF_8))
+            coroutineScope.launch {
+                val ok = try {
+                    withContext(Dispatchers.IO) {
+                        val json = viewModel.exportLibraryBackupJson()
+                        val out = context.contentResolver.openOutputStream(uri, "wt")
+                            ?: throw IOException("Cannot open output stream")
+                        out.use { it.write(json.toByteArray(Charsets.UTF_8)) }
+                    }
+                    true
+                } catch (_: Exception) {
+                    false
                 }
-                viewModel.showBackupExportSuccessToast()
-            } catch (_: Exception) {
-                viewModel.showBackupExportErrorToast()
+                if (ok) {
+                    viewModel.showBackupExportSuccessToast()
+                } else {
+                    viewModel.showBackupExportErrorToast()
+                }
             }
         }
     }
@@ -202,15 +221,32 @@ fun RetroToonApp(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri != null) {
-            try {
-                val json = context.contentResolver.openInputStream(uri)?.use { input ->
-                    input.bufferedReader(Charsets.UTF_8).readText()
+            coroutineScope.launch {
+                val json = try {
+                    withContext(Dispatchers.IO) {
+                        val maxBytes = 10 * 1024 * 1024 // 10 MB safety cap
+                        val input = context.contentResolver.openInputStream(uri)
+                            ?: throw IOException("Cannot open input stream")
+                        input.use { stream ->
+                            val buffer = ByteArray(8192)
+                            val out = ByteArrayOutputStream()
+                            var total = 0
+                            while (true) {
+                                val read = stream.read(buffer)
+                                if (read == -1) break
+                                total += read
+                                if (total > maxBytes) {
+                                    throw IOException("Backup file exceeds maximum allowed size")
+                                }
+                                out.write(buffer, 0, read)
+                            }
+                            out.toString(Charsets.UTF_8.name())
+                        }
+                    }
+                } catch (_: Exception) {
+                    ""
                 }
-                if (json != null) {
-                    viewModel.importLibraryBackupJson(json)
-                }
-            } catch (_: Exception) {
-                viewModel.importLibraryBackupJson("")
+                viewModel.importLibraryBackupJson(json)
             }
         }
     }
@@ -472,10 +508,18 @@ fun RetroToonApp(
                         onRefreshCatalog = { viewModel.clearCatalogCacheAndRefresh() },
                         onClearWatchHistory = { viewModel.clearRecentlyWatchedWithFeedback() },
                         onExportBackup = {
-                            exportBackupLauncher.launch(LibraryBackupManager.DEFAULT_BACKUP_FILENAME)
+                            try {
+                                exportBackupLauncher.launch(LibraryBackupManager.DEFAULT_BACKUP_FILENAME)
+                            } catch (_: ActivityNotFoundException) {
+                                viewModel.showBackupExportErrorToast()
+                            }
                         },
                         onImportBackup = {
-                            importBackupLauncher.launch(arrayOf("application/json", "text/*"))
+                            try {
+                                importBackupLauncher.launch(arrayOf("application/json", "text/*"))
+                            } catch (_: ActivityNotFoundException) {
+                                viewModel.importLibraryBackupJson("")
+                            }
                         },
                         onShowWelcomeGuide = { viewModel.openWelcomeGuide() },
                         onOpenDonation = { viewModel.openDonationDialog() },

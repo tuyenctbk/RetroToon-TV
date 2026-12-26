@@ -4,6 +4,8 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
+import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -20,7 +22,7 @@ interface CustomPlaylistDao {
     @Query("SELECT COALESCE(MAX(position), -1) FROM playlist_items WHERE playlistId = :playlistId")
     suspend fun getMaxPosition(playlistId: String): Int
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsertPlaylist(playlist: CustomPlaylistEntity)
 
     @Query("UPDATE custom_playlists SET name = :newName WHERE id = :playlistId")
@@ -37,6 +39,13 @@ interface CustomPlaylistDao {
 
     @Query("UPDATE playlist_items SET position = :position WHERE playlistId = :playlistId AND cartoonId = :cartoonId")
     suspend fun updateItemPosition(playlistId: String, cartoonId: String, position: Int)
+
+    @Transaction
+    suspend fun reorderPlaylistItems(playlistId: String, orderedCartoonIds: List<String>) {
+        orderedCartoonIds.forEachIndexed { index, id ->
+            updateItemPosition(playlistId, id, index)
+        }
+    }
 
     @Query("DELETE FROM custom_playlists")
     suspend fun clearAllPlaylists()

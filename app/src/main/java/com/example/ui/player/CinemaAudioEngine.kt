@@ -120,6 +120,8 @@ class RagtimePianoSynthesizer {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var synthJob: Job? = null
     @Volatile
+    private var activeTrack: AudioTrack? = null
+    @Volatile
     private var isActivePlaying = false
 
     // Public-domain 1920s Ragtime Cinema progression (C Major -> F Major -> C Major -> G7 -> A minor -> D7 -> G7 -> C)
@@ -143,18 +145,31 @@ class RagtimePianoSynthesizer {
         floatArrayOf(196.00f, 329.63f, 392.00f) to 392.00f  // G4 turnaround
     )
 
+    @Synchronized
     fun setPlaying(play: Boolean) {
         if (isActivePlaying == play) return
         isActivePlaying = play
         if (play) {
             startLoop()
         } else {
+            stopActiveTrack()
             synthJob?.cancel()
             synthJob = null
         }
     }
 
+    private fun stopActiveTrack() {
+        val track = activeTrack
+        if (track != null) {
+            try {
+                track.pause()
+                track.flush()
+            } catch (_: Exception) {}
+        }
+    }
+
     private fun startLoop() {
+        stopActiveTrack()
         synthJob?.cancel()
         synthJob = scope.launch {
             val sampleRate = 22050
@@ -187,6 +202,14 @@ class RagtimePianoSynthesizer {
                 return@launch
             }
 
+            if (track.state != AudioTrack.STATE_INITIALIZED) {
+                try {
+                    track.release()
+                } catch (_: Exception) {}
+                return@launch
+            }
+            activeTrack = track
+
             val pcm = ShortArray(stepSamples)
             var stepIndex = 0
             try {
@@ -208,11 +231,17 @@ class RagtimePianoSynthesizer {
                         val clamped = (sampleVal * 9500f).toInt().coerceIn(-32000, 32000)
                         pcm[i] = clamped.toShort()
                     }
-                    track.write(pcm, 0, stepSamples)
+                    val written = track.write(pcm, 0, stepSamples)
+                    if (written < 0) {
+                        break
+                    }
                     stepIndex++
                 }
             } catch (_: Exception) {
             } finally {
+                if (activeTrack === track) {
+                    activeTrack = null
+                }
                 try {
                     track.pause()
                     track.flush()
@@ -232,9 +261,12 @@ class RagtimePianoSynthesizer {
             0.04f * sin(3f * w)
     }
 
+    @Synchronized
     fun release() {
         isActivePlaying = false
+        stopActiveTrack()
         synthJob?.cancel()
+        synthJob = null
         scope.cancel()
     }
 }
@@ -242,15 +274,21 @@ class RagtimePianoSynthesizer {
 /**
  * Safely manages Android LoudnessEnhancer for boosting quiet 1930s mono optical soundtracks.
  */
+@OptIn(androidx.media3.common.util.UnstableApi::class)
 class VintageAudioBooster {
     private var enhancer: LoudnessEnhancer? = null
     private var boundSessionId: Int = C.AUDIO_SESSION_ID_UNSET
 
     fun update(audioSessionId: Int, enableBoost: Boolean) {
         if (audioSessionId == C.AUDIO_SESSION_ID_UNSET || audioSessionId <= 0) return
+        if (!enableBoost && enhancer == null) return
         try {
             if (enhancer == null || boundSessionId != audioSessionId) {
-                enhancer?.release()
+                try {
+                    enhancer?.release()
+                } catch (_: Exception) {}
+                enhancer = null
+                boundSessionId = C.AUDIO_SESSION_ID_UNSET
                 enhancer = LoudnessEnhancer(audioSessionId)
                 boundSessionId = audioSessionId
             }
@@ -260,6 +298,8 @@ class VintageAudioBooster {
             }
         } catch (_: Exception) {
             // Gracefully ignore devices without LoudnessEnhancer DSP effect
+            enhancer = null
+            boundSessionId = C.AUDIO_SESSION_ID_UNSET
         }
     }
 
@@ -268,5 +308,6 @@ class VintageAudioBooster {
             enhancer?.release()
         } catch (_: Exception) {}
         enhancer = null
+        boundSessionId = C.AUDIO_SESSION_ID_UNSET
     }
 }

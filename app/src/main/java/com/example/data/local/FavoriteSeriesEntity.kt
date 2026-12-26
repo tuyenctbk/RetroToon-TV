@@ -37,7 +37,7 @@ data class FavoriteSeriesEntity(
     companion object {
         fun fromCartoonSeries(
             series: CartoonSeries,
-            timestamp: Long = System.currentTimeMillis()
+            timestamp: Long = series.addedTimestamp.takeIf { it > 0L } ?: System.currentTimeMillis()
         ): FavoriteSeriesEntity {
             return FavoriteSeriesEntity(
                 seriesId = series.id,

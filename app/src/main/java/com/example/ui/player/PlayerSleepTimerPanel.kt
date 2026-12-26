@@ -17,12 +17,18 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bedtime
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -34,6 +40,7 @@ import com.example.R
 import com.example.data.settings.SleepTimerMode
 import com.example.ui.theme.CinemaSurface
 import com.example.ui.theme.RetroGold
+import kotlinx.coroutines.delay
 
 /**
  * Extracted floating overlay for choosing a bedtime sleep timer mode during playback.
@@ -43,9 +50,19 @@ fun PlayerSleepTimerPanel(
     visible: Boolean,
     sleepTimerMode: SleepTimerMode,
     onSelectSleepTimer: (SleepTimerMode) -> Unit,
+    onClose: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val closeFocusRequester = remember { FocusRequester() }
+    LaunchedEffect(visible) {
+        if (visible) {
+            delay(80)
+            try {
+                closeFocusRequester.requestFocus()
+            } catch (_: Exception) {}
+        }
+    }
     AnimatedVisibility(
         visible = visible,
         enter = fadeIn(tween(180)),
@@ -74,8 +91,23 @@ fun PlayerSleepTimerPanel(
                         text = stringResource(R.string.sleep_timer_title),
                         color = Color.White,
                         fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f)
                     )
+                    IconButton(
+                        onClick = onClose,
+                        modifier = Modifier
+                            .size(32.dp)
+                            .focusRequester(closeFocusRequester)
+                            .testTag("player_sleep_timer_close")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = stringResource(R.string.close),
+                            tint = Color.White.copy(alpha = 0.8f),
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 }
                 Spacer(modifier = Modifier.height(10.dp))
                 Row(

@@ -45,7 +45,7 @@
     <string name="support">Unterstützen</string>
     <string name="support_title">RetroToon Unterstützen</string>
     <string name="support_banner_title">Gefallen Ihnen die Cartoons?</string>
-    <string name="support_banner_subtitle">RetroToon werbefrei halten und seltene Klassiker bewahren.</string>
+    <string name="support_banner_subtitle" formatted="false">RetroToon werbefrei halten und seltene Klassiker bewahren.</string>
     <string name="recently_watched">Zuletzt Gesehen</string>
     <string name="continue_watching">Weiterschauen</string>
     <string name="clear_history">Verlauf Löschen</string>
@@ -110,15 +110,15 @@
     <string name="consulting_archives">Filmarchive werden konsultiert...</string>
     <string name="update_byok_key">Eigenen Gemini-Schlüssel aktualisieren (BYOK)</string>
     <string name="use_byok_key">Eigenen Gemini-Schlüssel verwenden (Optional)</string>
-    <string name="byok_disclaimer">Optional: Geben Sie Ihren eigenen Google AI Studio Gemini API-Schlüssel ein, um Cloud-F&amp;A mit Ihrem Kontingent zu nutzen. Leer lassen für den 100% kostenlosen On-Device-Historiker.</string>
+    <string name="byok_disclaimer" formatted="false">Optional: Geben Sie Ihren eigenen Google AI Studio Gemini API-Schlüssel ein, um Cloud-F&amp;A mit Ihrem Kontingent zu nutzen. Leer lassen für den 100% kostenlosen On-Device-Historiker.</string>
     <string name="byok_hint">AIzaSy... (lokal auf Ihrem Gerät gespeichert)</string>
     <string name="save">Speichern</string>
     <string name="copy_link">Link Kopieren</string>
     <string name="support_indie_preservation">Unabhängige Erhaltung Unterstützen</string>
-    <string name="donation_header_subtitle">100% Kostenlos • Werbefrei • Gemeinfrei</string>
+    <string name="donation_header_subtitle" formatted="false">100% Kostenlos • Werbefrei • Gemeinfrei</string>
     <string name="active_supporter_status">★ Aktiver Unterstützerstatus</string>
     <string name="thank_you_support">Vielen Dank für Ihre Unterstützung der Restaurierung klassischer Animationen!</string>
-    <string name="donation_body_text">Freiwillige Beiträge halten RetroToon TV 100% werbefrei und helfen bei der Digitalisierung seltener Fleischer- &amp; Van Beuren-Cartoons.</string>
+    <string name="donation_body_text" formatted="false">Freiwillige Beiträge halten RetroToon TV 100% werbefrei und helfen bei der Digitalisierung seltener Fleischer- &amp; Van Beuren-Cartoons.</string>
     <string name="choose_tip_amount">Trinkgeldbetrag Wählen</string>
     <string name="buy_coffee_kofi">Kaffee auf Ko-fi spendieren</string>
     <string name="kofi_description">Eine flexible Trinkgeldkasse für unabhängige Open-Source-Apps. Unterstützen Sie die Digitalisierung gemeinfreier Filme mit jedem Betrag.</string>
@@ -208,7 +208,7 @@
     <string name="live_ch4_tagline">Betty Boop, Felix the Cat &amp; 1930er Schätze</string>
     <string name="home_live_banner_title">24/7 Live-TV-Zeichentricksender</string>
     <string name="home_live_banner_subtitle">%1$d Klassiker-Sender jetzt auf Sendung • Tippen für TV-Guide</string>
-    <string name="search_pd_vault_title">100% Kostenloses &amp; Legales Public-Domain-Archiv</string>
+    <string name="search_pd_vault_title" formatted="false">100% Kostenloses &amp; Legales Public-Domain-Archiv</string>
     <string name="search_pd_vault_body">„%1$s“ ist urheberrechtlich geschützt und darf hier nicht gestreamt werden. Entdecke stattdessen diese Public-Domain-Klassiker:</string>
     <string name="search_empty_pd_hint">Probiere Public-Domain-Klassiker wie Superman, Popeye, Looney Tunes, Casper, Stone Age oder Colonel Bleep.</string>
     <string name="nav_favorites">Favoriten</string>
@@ -313,7 +313,7 @@
     <string name="trivia_bleep">\'Colonel Bleep\' startete 1957 und hält den Titel als allererste animierte Zeichentrickserie, die speziell in Farbe fürs Fernsehen produziert wurde.</string>
     <string name="trivia_woody">Mel Blanc sprach ursprünglich Woody Woodpeckers legendäres Stakkato-Lachen, bevor Ben Hardaway 1941 die Rolle übernahm.</string>
     <string name="trivia_felix">1928 war eine Pappmaché-Figur von Felix dem Kater das allererste Bild, das jemals über den experimentellen mechanischen Fernsehsender von RCA übertragen wurde!</string>
-    <string name="trivia_keaton">Buster Keaton bestand darauf, seine halsbrecherischen Stunts ohne Kameraschnitte selbst auszuführen, damit das Kinopublikum wusste, dass jeder Gag zu 100 % echt war.</string>
+    <string name="trivia_keaton" formatted="false">Buster Keaton bestand darauf, seine halsbrecherischen Stunts ohne Kameraschnitte selbst auszuführen, damit das Kinopublikum wusste, dass jeder Gag zu 100 % echt war.</string>
     <string name="trivia_pre1935">Tusche- und Farbzeichner der frühen 1930er Jahre zeichneten für einen einzigen 7-minütigen Kinokurzfilm bis zu 10.000 einzelne Zelluloidbilder von Hand ab.</string>
     <string name="trivia_default">Bevor Fernseher in Haushalten verbreitet waren, wurden Kinokurzfilme wie \'%1$s\' (%2$s) zusammen mit Wochenschauen in großen Filmpalästen gezeigt.</string>
 
@@ -422,7 +422,7 @@
     <string name="playlist_icon_label">Playlist-Thema</string>
     <string name="playlist_create_confirm">Playlist erstellen</string>
     <string name="playlists_empty_title">Erstelle eigene Cartoon-Programme</string>
-    <string name="playlists_empty_subtitle">Stelle klassische Kurzfilme in eigenen Playlists wie Samstagmorgen oder Gute Nacht zusammen — 100 % lokal auf deinem Gerät gespeichert.</string>
+    <string name="playlists_empty_subtitle" formatted="false">Stelle klassische Kurzfilme in eigenen Playlists wie Samstagmorgen oder Gute Nacht zusammen — 100 % lokal auf deinem Gerät gespeichert.</string>
     <string name="add_to_playlist_action">Zur Playlist</string>
     <string name="add_to_playlist_title">Zur Playlist hinzufügen</string>
     <string name="add_to_playlist_new_quick">+ Neue Playlist erstellen &amp; hinzufügen</string>

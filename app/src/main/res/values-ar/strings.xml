@@ -45,7 +45,7 @@
     <string name="support">دعم</string>
     <string name="support_title">دعم RetroToon</string>
     <string name="support_banner_title">تستمتع بالرسوم الكلاسيكية؟</string>
-    <string name="support_banner_subtitle">حافظ على التطبيق بلا إعلانات وادعم حفظ الأرشيف.</string>
+    <string name="support_banner_subtitle" formatted="false">حافظ على التطبيق بلا إعلانات وادعم حفظ الأرشيف.</string>
     <string name="recently_watched">شوهدت مؤخرًا</string>
     <string name="continue_watching">متابعة المشاهدة</string>
     <string name="clear_history">مسح السجل</string>
@@ -110,15 +110,15 @@
     <string name="consulting_archives">جارٍ البحث في الأرشيف...</string>
     <string name="update_byok_key">تحديث مفتاح Gemini (BYOK)</string>
     <string name="use_byok_key">استخدم مفتاح Gemini خاص بك (اختياري)</string>
-    <string name="byok_disclaimer">اختياري: أدخل مفتاح Gemini API لتفعيل الأسئلة السحابية. اتركه فارغًا لاستخدام المؤرخ المدمج على الجهاز.</string>
+    <string name="byok_disclaimer" formatted="false">اختياري: أدخل مفتاح Gemini API لتفعيل الأسئلة السحابية. اتركه فارغًا لاستخدام المؤرخ المدمج على الجهاز.</string>
     <string name="byok_hint">AIzaSy... (يُحفظ محليًا على جهازك)</string>
     <string name="save">حفظ</string>
     <string name="copy_link">نسخ الرابط</string>
     <string name="support_indie_preservation">ادعم حفظ الأفلام الكلاسيكية</string>
-    <string name="donation_header_subtitle">بلا إعلانات • ملكية عامة • مستقل</string>
+    <string name="donation_header_subtitle" formatted="false">بلا إعلانات • ملكية عامة • مستقل</string>
     <string name="active_supporter_status">★ حالة الداعم مفعّلة</string>
     <string name="thank_you_support">شكرًا لدعمك ترميم الرسوم الكلاسيكية!</string>
-    <string name="donation_body_text">المساهمات الطوعية تُبقي RetroToon TV بلا إعلانات وتساعد في حفظ أفلام Fleischer وVan Beuren النادرة.</string>
+    <string name="donation_body_text" formatted="false">المساهمات الطوعية تُبقي RetroToon TV بلا إعلانات وتساعد في حفظ أفلام Fleischer وVan Beuren النادرة.</string>
     <string name="choose_tip_amount">اختر قيمة الدعم</string>
     <string name="buy_coffee_kofi">دعم عبر Ko-fi</string>
     <string name="kofi_description">منصة دعم مرنة للتطبيقات المستقلة والمساهمة في حفظ أفلام الملكية العامة.</string>
@@ -208,7 +208,7 @@
     <string name="live_ch4_tagline">بيتي بوب وفيليكس القط وأفلام 1930</string>
     <string name="home_live_banner_title">قنوات الرسوم المباشرة 24/7</string>
     <string name="home_live_banner_subtitle">%1$d قنوات كلاسيكية تبث الآن • اضغط لدليل البث</string>
-    <string name="search_pd_vault_title">أرشيف ملكية عامة قانوني</string>
+    <string name="search_pd_vault_title" formatted="false">أرشيف ملكية عامة قانوني</string>
     <string name="search_pd_vault_body">"%1$s" محمي بحقوق النشر ولا يمكن بثه هنا. جرب هذه الكلاسيكيات المتاحة بدلًا منه:</string>
     <string name="search_empty_pd_hint">جرب Superman أو Popeye أو Looney Tunes أو Casper أو Colonel Bleep.</string>
     <string name="nav_favorites">المفضلة</string>
@@ -305,7 +305,7 @@
     <string name="trivia_bleep">يُعد \'Colonel Bleep\' (1957) أول مسلسل رسوم متحركة ملون صُنع خصيصًا للتلفاز.</string>
     <string name="trivia_woody">أدى ميل بلانك أولًا ضحكة وودي وودبيكر المميزة قبل عام 1941.</string>
     <string name="trivia_felix">في عام 1928 كان تمثال القط فيليكس أول صورة تُبث عبر التلفاز الميكانيكي التجريبي!</string>
-    <string name="trivia_keaton">أصرّ باستر كيتون على أداء حركاته الخطرة بنفسه في لقطة واحدة.</string>
+    <string name="trivia_keaton" formatted="false">أصرّ باستر كيتون على أداء حركاته الخطرة بنفسه في لقطة واحدة.</string>
     <string name="trivia_pre1935">رسم الفنانون ما يصل إلى 10,000 إطار يدويًا لإنتاج فيلم مدته 7 دقائق فقط.</string>
     <string name="trivia_default">قبل انتشار التلفاز المنزلي، كانت أفلام مثل \'%1$s\' (%2$s) تُعرض مع نشرات الأخبار في السينما.</string>
     <string name="nav_downloads">التنزيلات</string>
@@ -404,7 +404,7 @@
     <string name="playlist_icon_label">أيقونة القائمة</string>
     <string name="playlist_create_confirm">إنشاء القائمة</string>
     <string name="playlists_empty_title">أنشئ قوائم الرسوم الخاصة بك</string>
-    <string name="playlists_empty_subtitle">جمّع أفلامك المفضلة في قوائم مثل صباح السبت أو قبل النوم — تُحفظ محليًا.</string>
+    <string name="playlists_empty_subtitle" formatted="false">جمّع أفلامك المفضلة في قوائم مثل صباح السبت أو قبل النوم — تُحفظ محليًا.</string>
     <string name="add_to_playlist_action">إضافة لقائمة</string>
     <string name="add_to_playlist_title">إضافة إلى قائمة تشغيل</string>
     <string name="add_to_playlist_new_quick">+ إنشاء قائمة جديدة وإضافة</string>

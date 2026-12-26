@@ -26,7 +26,7 @@ data class CartoonItem(
         get() = "https://archive.org/details/$id"
 
     fun getResolvedStreamUrl(): String {
-        return videoStreamUrl ?: if (!mp4Filename.isNullOrBlank()) {
+        return videoStreamUrl?.takeIf { it.isNotBlank() } ?: if (!mp4Filename.isNullOrBlank()) {
             val encodedFile = URLEncoder.encode(mp4Filename, "UTF-8")
                 .replace("+", "%20")
                 .replace("%2F", "/")
@@ -69,7 +69,8 @@ data class ArchiveDoc(
     fun getCleanYear(): String {
         return when (year) {
             is String -> year.take(4)
-            is Number -> year.toString()
+            is Number -> year.toInt().toString()
+            is List<*> -> year.firstOrNull()?.toString()?.take(4).orEmpty()
             else -> ""
         }
     }

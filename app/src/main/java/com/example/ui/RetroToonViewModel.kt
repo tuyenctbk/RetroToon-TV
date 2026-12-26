@@ -235,11 +235,16 @@ class RetroToonViewModel(application: Application) : AndroidViewModel(applicatio
     private var streamResolveJob: Job? = null
     private var sleepTimerJob: Job? = null
     private var latestFavoriteSeriesIds: Set<String> = emptySet()
+    @Volatile
+    private var lastWatchNextSyncMs: Long = 0L
 
     init {
         engagementManager.recordAppLaunch()
         donationManager.recordAppLaunch()
         updateSupporterAndBannerState()
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            DownloadHelper.reconcileOrphanedDownloads(getApplication<Application>())
+        }
         loadInitialCatalog()
         observeWatchlist()
         observeFavoriteSeries()
@@ -267,7 +272,8 @@ class RetroToonViewModel(application: Application) : AndroidViewModel(applicatio
             classicsSciFiList = state.classicsSciFiList,
             serialsList = state.serialsList,
             favoriteSeriesIds = favIds,
-            context = getApplication()
+            context = getApplication(),
+            featuredList = state.featuredList
         )
     }
 
@@ -439,6 +445,8 @@ class RetroToonViewModel(application: Application) : AndroidViewModel(applicatio
                         )
                     }
                 }
+            } catch (ce: kotlinx.coroutines.CancellationException) {
+                throw ce
             } catch (_: Exception) {
                 _uiState.update { current ->
                     current.copy(
@@ -533,7 +541,7 @@ class RetroToonViewModel(application: Application) : AndroidViewModel(applicatio
                     val updatedSearch = repository.enrichWithUserData(state.searchResults)
                     val updatedSeriesEpisodes = repository.enrichWithUserData(state.selectedSeriesEpisodes)
 
-                    state.copy(
+                    val next = state.copy(
                         watchlistItems = combinedWatchlist,
                         featuredList = updatedFeatured,
                         supermanList = updatedSuperman,
@@ -561,6 +569,7 @@ class RetroToonViewModel(application: Application) : AndroidViewModel(applicatio
                             it.copy(isFavorite = ids.contains(it.id))
                         }
                     )
+                    next.copy(smartPlaylists = buildSmartPlaylistsFromState(next))
                 }
             }.collect {}
         }
@@ -682,7 +691,14 @@ class RetroToonViewModel(application: Application) : AndroidViewModel(applicatio
                         CartoonRepository.SECTION_SERIALS -> state.copy(serialsList = combined)
                         else -> state
                     }
-                    updated.copy(
+                    val rebuiltSeries = buildSeriesFromState(updated, latestFavoriteSeriesIds)
+                    val refreshedSelectedSeries = updated.selectedSeries?.let { sel ->
+                        rebuiltSeries.firstOrNull { it.id == sel.id } ?: sel
+                    }
+                    val refreshedEpisodes = refreshedSelectedSeries?.let { sel ->
+                        CartoonSeriesCatalog.filterEpisodesForSeries(sel.id, allCatalogItemsFromState(updated))
+                    } ?: emptyList()
+                    val next = updated.copy(
                         sectionPages = updated.sectionPages + (sectionKey to nextPage),
                         loadingMoreSections = updated.loadingMoreSections - sectionKey,
                         exhaustedSections = if (addedCount == 0) {
@@ -690,9 +706,12 @@ class RetroToonViewModel(application: Application) : AndroidViewModel(applicatio
                         } else {
                             updated.exhaustedSections
                         },
-                        allSeries = buildSeriesFromState(updated, latestFavoriteSeriesIds),
+                        allSeries = rebuiltSeries,
+                        selectedSeries = refreshedSelectedSeries,
+                        selectedSeriesEpisodes = refreshedEpisodes,
                         liveChannels = buildLiveChannelsFromState(updated)
                     )
+                    next.copy(smartPlaylists = buildSmartPlaylistsFromState(next))
                 }
                 if (addedCount == 0) {
                     Toast.makeText(
@@ -701,6 +720,8 @@ class RetroToonViewModel(application: Application) : AndroidViewModel(applicatio
                         Toast.LENGTH_SHORT
                     ).show()
                 }
+            } catch (ce: kotlinx.coroutines.CancellationException) {
+                throw ce
             } catch (_: Exception) {
                 _uiState.update {
                     it.copy(loadingMoreSections = it.loadingMoreSections - sectionKey)
@@ -812,27 +833,25 @@ class RetroToonViewModel(application: Application) : AndroidViewModel(applicatio
         val appContext = getApplication<Application>()
         viewModelScope.launch {
             val created = repository.createPlaylist(trimmed, iconKey)
-            if (created != null) {
-                if (initialItem != null) {
-                    repository.addCartoonToPlaylist(created.id, initialItem)
-                    Toast.makeText(
-                        appContext,
-                        appContext.getString(R.string.playlist_added_toast, created.name),
-                        Toast.LENGTH_SHORT
-                    ).show()
-                } else {
-                    Toast.makeText(
-                        appContext,
-                        appContext.getString(R.string.playlist_created_toast, created.name),
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
-                _uiState.update {
-                    it.copy(
-                        showCreatePlaylistDialog = false,
-                        playlistPickerItem = null
-                    )
-                }
+            if (initialItem != null) {
+                repository.addCartoonToPlaylist(created.id, initialItem)
+                Toast.makeText(
+                    appContext,
+                    appContext.getString(R.string.playlist_added_toast, created.name),
+                    Toast.LENGTH_SHORT
+                ).show()
+            } else {
+                Toast.makeText(
+                    appContext,
+                    appContext.getString(R.string.playlist_created_toast, created.name),
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+            _uiState.update {
+                it.copy(
+                    showCreatePlaylistDialog = false,
+                    playlistPickerItem = null
+                )
             }
         }
     }
@@ -1008,17 +1027,25 @@ class RetroToonViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun saveProgress(itemId: String, positionMs: Long, durationMs: Long = 0L) {
         repository.saveWatchProgress(itemId, positionMs, durationMs)
+        val now = System.currentTimeMillis()
+        val isTerminal = positionMs <= 0L || (durationMs > 0L && positionMs.toFloat() / durationMs.toFloat() >= 0.90f)
+        if (!isTerminal && now - lastWatchNextSyncMs < 30_000L) {
+            return
+        }
+        lastWatchNextSyncMs = now
         val appContext = getApplication<Application>()
         val targetItem = findCartoonById(itemId)
-        if (targetItem != null) {
-            AndroidTvWatchNextHelper.updateWatchNext(
-                context = appContext,
-                item = targetItem,
-                positionMs = positionMs,
-                durationMs = durationMs
-            )
-        } else if (positionMs <= 0L) {
-            AndroidTvWatchNextHelper.removeFromWatchNext(appContext, itemId)
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            if (targetItem != null) {
+                AndroidTvWatchNextHelper.updateWatchNext(
+                    context = appContext,
+                    item = targetItem,
+                    positionMs = positionMs,
+                    durationMs = durationMs
+                )
+            } else if (positionMs <= 0L) {
+                AndroidTvWatchNextHelper.removeFromWatchNext(appContext, itemId)
+            }
         }
     }
 
@@ -1149,7 +1176,8 @@ class RetroToonViewModel(application: Application) : AndroidViewModel(applicatio
         liveOffsetMs: Long,
         queue: List<CartoonItem> = listOfNotNull(item, upNext).distinctBy { it.id },
         queueIndex: Int = 0,
-        queueLabel: String? = null
+        queueLabel: String? = null,
+        preferOffline: Boolean = true
     ) {
         val freshKids = userPreferences.loadKidsSafeSettings()
         if (freshKids.isDailyLimitReached) {
@@ -1201,7 +1229,7 @@ class RetroToonViewModel(application: Application) : AndroidViewModel(applicatio
             }
 
             // Offline-first resolution: local downloaded file plays immediately with zero network
-            val candidates = repository.resolveAllStreamUrls(item, preferOffline = true)
+            val candidates = repository.resolveAllStreamUrls(item, preferOffline = preferOffline)
             val primaryUrl = candidates.firstOrNull() ?: item.getResolvedStreamUrl()
             val subtitleUrl = if (primaryUrl.startsWith("file://")) null else repository.getSubtitleUrl(item.id)
 
@@ -1352,6 +1380,9 @@ class RetroToonViewModel(application: Application) : AndroidViewModel(applicatio
         } else {
             val liveChannel = state.activeLiveChannel
             val item = state.playingItem ?: return
+            val currentUrl = state.resolvedStreamUrl
+            val wasLocal = currentUrl?.startsWith("file://", ignoreCase = true) == true ||
+                currentUrl?.startsWith("content://", ignoreCase = true) == true
             startPlayback(
                 item = item,
                 upNext = state.upNextItem,
@@ -1359,7 +1390,8 @@ class RetroToonViewModel(application: Application) : AndroidViewModel(applicatio
                 liveOffsetMs = state.liveStartOffsetMs,
                 queue = state.playbackQueue.ifEmpty { listOf(item) },
                 queueIndex = state.playbackQueueIndex,
-                queueLabel = state.playbackQueueLabel
+                queueLabel = state.playbackQueueLabel,
+                preferOffline = !wasLocal
             )
         }
     }
@@ -1367,6 +1399,10 @@ class RetroToonViewModel(application: Application) : AndroidViewModel(applicatio
     fun closePlayer(suppressPrompts: Boolean = false) {
         streamResolveJob?.cancel()
         val previousPlaying = _uiState.value.playingItem
+        if (previousPlaying != null) {
+            sleepTimerJob?.cancel()
+            sleepTimerJob = null
+        }
         _uiState.update {
             it.copy(
                 playingItem = null,
@@ -1380,7 +1416,9 @@ class RetroToonViewModel(application: Application) : AndroidViewModel(applicatio
                 resolvedSubtitleUrl = null,
                 candidateStreamUrls = emptyList(),
                 isResolvingStream = false,
-                streamError = null
+                streamError = null,
+                sleepTimerMode = if (previousPlaying != null) SleepTimerMode.OFF else it.sleepTimerMode,
+                sleepTimerRemainingMs = if (previousPlaying != null) 0L else it.sleepTimerRemainingMs
             )
         }
 
@@ -1594,7 +1632,7 @@ class RetroToonViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun recordPlaybackTimeTick(deltaMs: Long) {
-        if (deltaMs <= 0L) return
+        if (deltaMs <= 0L || !_uiState.value.kidsSafeSettings.isEnabled) return
         val updated = userPreferences.addWatchedTimeMs(deltaMs)
         _uiState.update { it.copy(kidsSafeSettings = updated) }
         if (updated.isDailyLimitReached) {

@@ -3,17 +3,25 @@ package com.example.data.ai
 import android.content.Context
 import com.example.R
 import com.example.data.model.CartoonItem
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import okhttp3.Call
+import okhttp3.Callback
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.IOException
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 
 data class DidYouKnowFact(
     val categoryBadge: String,
@@ -41,7 +49,8 @@ object CartoonTriviaAiService {
         context: Context,
         cartoon: CartoonItem
     ): List<DidYouKnowFact> = withContext(Dispatchers.IO) {
-        val userKey = ArchivalHistorianHelper.getUserApiKey(context)
+        val rawKey = ArchivalHistorianHelper.getUserApiKey(context).trim()
+        val userKey = rawKey.takeIf { it.isNotEmpty() && it.none { ch -> ch.isWhitespace() || ch.isISOControl() } }.orEmpty()
         val localeTag = Locale.getDefault().toLanguageTag()
         val cacheKey = "${cartoon.id}_${localeTag}_${userKey.hashCode()}"
         factCache[cacheKey]?.let { cached ->
@@ -57,11 +66,13 @@ object CartoonTriviaAiService {
         }
 
         val curatedFacts = buildCuratedHistoricalFacts(context, cartoon)
-        factCache[cacheKey] = curatedFacts
+        if (userKey.isBlank()) {
+            factCache[cacheKey] = curatedFacts
+        }
         curatedFacts
     }
 
-    private fun fetchFactsFromGeminiApi(
+    private suspend fun fetchFactsFromGeminiApi(
         context: Context,
         apiKey: String,
         cartoon: CartoonItem
@@ -102,27 +113,58 @@ object CartoonTriviaAiService {
             }
 
             val request = Request.Builder()
-                .url("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=$apiKey")
+                .url("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent")
+                .header("x-goog-api-key", apiKey)
                 .post(payload.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
                 .build()
 
-            httpClient.newCall(request).execute().use { response ->
-                val bodyStr = response.body?.string().orEmpty()
-                if (!response.isSuccessful || bodyStr.isBlank()) return emptyList()
+            val response = suspendCancellableCoroutine<Response> { cont ->
+                val call = httpClient.newCall(request)
+                cont.invokeOnCancellation { call.cancel() }
+                call.enqueue(object : Callback {
+                    override fun onFailure(call: Call, e: IOException) {
+                        if (cont.isActive) cont.resumeWithException(e)
+                    }
+
+                    override fun onResponse(call: Call, response: Response) {
+                        if (cont.isActive) cont.resume(response) else response.close()
+                    }
+                })
+            }
+
+            response.use { res ->
+                val bodyStr = res.body?.string().orEmpty()
+                if (!res.isSuccessful || bodyStr.isBlank()) return emptyList()
 
                 val root = JSONObject(bodyStr)
-                val rawJsonText = root.optJSONArray("candidates")
+                val parts = root.optJSONArray("candidates")
                     ?.optJSONObject(0)
                     ?.optJSONObject("content")
                     ?.optJSONArray("parts")
-                    ?.optJSONObject(0)
-                    ?.optString("text")
-                    ?.trim()
-                    .orEmpty()
+                val rawJoined = buildString {
+                    if (parts != null) {
+                        for (i in 0 until parts.length()) {
+                            val part = parts.optJSONObject(i) ?: continue
+                            if (part.optBoolean("thought", false)) continue
+                            val t = part.optString("text", "")
+                            if (t.isNotBlank()) append(t)
+                        }
+                    }
+                }.trim()
+                val rawJsonText = rawJoined
+                    .removePrefix("```json")
+                    .removePrefix("```")
+                    .removeSuffix("```")
+                    .trim()
 
                 if (rawJsonText.isBlank()) return emptyList()
 
-                val array = JSONArray(rawJsonText)
+                val array = if (rawJsonText.startsWith("[")) {
+                    JSONArray(rawJsonText)
+                } else {
+                    val obj = JSONObject(rawJsonText)
+                    obj.optJSONArray("facts") ?: obj.optJSONArray("items") ?: JSONArray()
+                }
                 val list = mutableListOf<DidYouKnowFact>()
                 for (i in 0 until array.length()) {
                     val obj = array.optJSONObject(i) ?: continue
@@ -140,6 +182,8 @@ object CartoonTriviaAiService {
                 }
                 list
             }
+        } catch (ce: CancellationException) {
+            throw ce
         } catch (_: Exception) {
             emptyList()
         }

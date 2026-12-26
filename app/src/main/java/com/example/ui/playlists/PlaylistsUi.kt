@@ -726,6 +726,10 @@ fun CreatePlaylistDialog(
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
+                .clickable(
+                    indication = null,
+                    interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                ) { onDismiss() }
                 .padding(16.dp),
             contentAlignment = Alignment.Center
         ) {
@@ -737,6 +741,10 @@ fun CreatePlaylistDialog(
                     .widthIn(max = 520.dp)
                     .fillMaxWidth(0.94f)
                     .heightIn(max = (maxHeight * 0.92f).coerceAtMost(580.dp))
+                    .clickable(
+                        indication = null,
+                        interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                    ) {}
                     .testTag("create_playlist_dialog")
             ) {
                 Column(
@@ -1033,6 +1041,10 @@ fun AddToPlaylistDialog(
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
+                .clickable(
+                    indication = null,
+                    interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                ) { onDismiss() }
                 .padding(16.dp),
             contentAlignment = Alignment.Center
         ) {
@@ -1044,6 +1056,10 @@ fun AddToPlaylistDialog(
                     .widthIn(max = 520.dp)
                     .fillMaxWidth(0.94f)
                     .heightIn(max = (maxHeight * 0.88f).coerceAtMost(560.dp))
+                    .clickable(
+                        indication = null,
+                        interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                    ) {}
                     .testTag("add_to_playlist_dialog")
             ) {
                 Column(
@@ -1223,6 +1239,10 @@ fun PlaylistDetailDialog(
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
+                .clickable(
+                    indication = null,
+                    interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                ) { onDismiss() }
                 .padding(16.dp),
             contentAlignment = Alignment.Center
         ) {
@@ -1235,6 +1255,10 @@ fun PlaylistDetailDialog(
                     .widthIn(max = if (isWide) 680.dp else 540.dp)
                     .fillMaxWidth(if (isWide) 0.90f else 0.96f)
                     .heightIn(max = (maxHeight * 0.92f).coerceAtMost(660.dp))
+                    .clickable(
+                        indication = null,
+                        interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                    ) {}
                     .testTag("playlist_detail_dialog")
             ) {
                 Column(

@@ -50,8 +50,9 @@ object AndroidTvWatchNextHelper {
         positionMs: Long,
         durationMs: Long
     ): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
         if (!isSupportedDevice(context)) return false
-        if (durationMs > 0L && positionMs.toFloat() / durationMs.toFloat() >= COMPLETION_RATIO) {
+        if (positionMs <= 0L || (durationMs > 0L && positionMs.toFloat() / durationMs.toFloat() >= COMPLETION_RATIO)) {
             return removeFromWatchNext(context, item.id)
         }
         if (positionMs < MIN_PROGRESS_MS) return false
@@ -94,11 +95,10 @@ object AndroidTvWatchNextHelper {
                     values,
                     null,
                     null
-                )
+                ) > 0
             } else {
-                resolver.insert(watchNextUri, values)
+                resolver.insert(watchNextUri, values) != null
             }
-            true
         } catch (t: Throwable) {
             Log.d(TAG, "Watch Next update skipped: ${t.message}")
             false
@@ -109,6 +109,7 @@ object AndroidTvWatchNextHelper {
      * Removes a single cartoon from Android TV Watch Next.
      */
     fun removeFromWatchNext(context: Context, itemId: String): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
         if (!isSupportedDevice(context)) return false
         return try {
             val existingId = findProgramIdByInternalId(context, itemId) ?: return false
@@ -127,6 +128,7 @@ object AndroidTvWatchNextHelper {
      * Removes all Watch Next cards published by this app.
      */
     fun clearAllWatchNext(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
         if (!isSupportedDevice(context)) return false
         return try {
             context.contentResolver.delete(

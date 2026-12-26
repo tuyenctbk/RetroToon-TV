@@ -234,11 +234,16 @@ fun RetroPlayerScreen(
     val filmEffectFocusRequester = remember { FocusRequester() }
     val nextShortFocusRequester = remember { FocusRequester() }
     val playNextBannerFocusRequester = remember { FocusRequester() }
+    val queueDrawerFocusRequester = remember { FocusRequester() }
     var isRootPlayerFocused by remember { mutableStateOf(false) }
 
     val isLiveTvMode = activeLiveChannel != null
     val latestCartoon by rememberUpdatedState(cartoon)
     val latestIsLiveTvMode by rememberUpdatedState(isLiveTvMode)
+    val latestAspectMode by rememberUpdatedState(aspectMode)
+    val latestOnAspectChange by rememberUpdatedState(onAspectChange)
+    val latestOnChannelSurf by rememberUpdatedState(onChannelSurf)
+    val latestSleepTimerMode by rememberUpdatedState(sleepTimerMode)
     val latestOnKeepScreenAwakeChanged by rememberUpdatedState(onKeepScreenAwakeChanged)
     val latestOnPlayNext by rememberUpdatedState(onPlayNext)
     val latestOnSaveProgress by rememberUpdatedState(onSaveProgress)
@@ -246,10 +251,25 @@ fun RetroPlayerScreen(
     val latestHasAlternativeStream by rememberUpdatedState(hasAlternativeStream)
     val latestOnSleepTimerExpired by rememberUpdatedState(onSleepTimerExpired)
     val latestOnWatchTimeTickMs by rememberUpdatedState(onWatchTimeTickMs)
+    val latestIsResolving by rememberUpdatedState(isResolving)
+    val latestStreamUrl by rememberUpdatedState(streamUrl)
     var showSleepTimerPanel by remember { mutableStateOf(false) }
     var showQueueDrawer by remember { mutableStateOf(false) }
     var showSpeedSubtitlePanel by remember { mutableStateOf(false) }
     var showLiveMiniGuide by remember { mutableStateOf(false) }
+    val restoreRootFocus: () -> Unit = {
+        try {
+            focusRequester.requestFocus()
+        } catch (_: Exception) {}
+    }
+    val hasOpenOverlayPanel = showLiveMiniGuide || showQueueDrawer || showSpeedSubtitlePanel || showSleepTimerPanel
+    val closeAllOverlayPanels: () -> Unit = {
+        showLiveMiniGuide = false
+        showQueueDrawer = false
+        showSpeedSubtitlePanel = false
+        showSleepTimerPanel = false
+        restoreRootFocus()
+    }
 
     // Brief animated 2.2s Retro Station Bumper when tuning into a Live TV channel or transitioning live shorts
     var showStationBumper by remember(activeLiveChannel?.id, cartoon.id) {
@@ -271,33 +291,47 @@ fun RetroPlayerScreen(
         } catch (_: Exception) {}
     }
 
+    LaunchedEffect(showQueueDrawer) {
+        if (showQueueDrawer) {
+            delay(80)
+            try {
+                queueDrawerFocusRequester.requestFocus()
+            } catch (_: Exception) {}
+        }
+    }
+
+    var areControlsVisible by remember { mutableStateOf(true) }
+
     BackHandler(enabled = !isInPipMode) {
         when {
-            showLiveMiniGuide -> showLiveMiniGuide = false
-            showQueueDrawer -> showQueueDrawer = false
-            showSpeedSubtitlePanel -> showSpeedSubtitlePanel = false
-            showSleepTimerPanel -> showSleepTimerPanel = false
+            hasOpenOverlayPanel -> closeAllOverlayPanels()
+            isTelevision && areControlsVisible && !isRootPlayerFocused -> {
+                areControlsVisible = false
+                restoreRootFocus()
+            }
             else -> onClose()
         }
     }
 
     var isPlaying by remember { mutableStateOf(true) }
-    var currentPositionMs by remember(cartoon.id) { mutableLongStateOf(cartoon.watchProgressMs) }
-    var durationMs by remember(cartoon.id) { mutableLongStateOf(cartoon.durationMs) }
-    var isBuffering by remember(cartoon.id) { mutableStateOf(true) }
-    var isEnded by remember(cartoon.id) { mutableStateOf(false) }
-    var playbackError by remember(cartoon.id) { mutableStateOf<String?>(null) }
-    var hasAutoRetried by remember(cartoon.id) { mutableStateOf(false) }
-    var areControlsVisible by remember { mutableStateOf(true) }
+    var currentPositionMs by remember { mutableLongStateOf(cartoon.watchProgressMs) }
+    var durationMs by remember { mutableLongStateOf(cartoon.durationMs) }
+    var isBuffering by remember { mutableStateOf(true) }
+    var isEnded by remember { mutableStateOf(false) }
+    var playbackError by remember { mutableStateOf<String?>(null) }
+    var hasAutoRetried by remember { mutableStateOf(false) }
     var lastInteractionTime by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    var isUserSeeking by remember(cartoon.id) { mutableStateOf(false) }
-    var seekSliderPosition by remember(cartoon.id) { mutableFloatStateOf(0f) }
+    var isUserSeeking by remember { mutableStateOf(false) }
+    var seekSliderPosition by remember { mutableFloatStateOf(0f) }
     var areSubtitlesEnabled by remember(defaultCaptionsEnabled) { mutableStateOf(defaultCaptionsEnabled) }
+    var prevCartoonId by remember { mutableStateOf<String?>(null) }
+    var prevIsLiveTvMode by remember { mutableStateOf(false) }
+    var lastAppliedSubtitleConfig by remember { mutableStateOf<Pair<SubtitleSizeOption, SubtitleStyleOption>?>(null) }
 
     // Audio Engine: Optical Loudness Boost + 0-Amplitude Silence Detector + 1920s Theater Piano
     var audioMode by remember { mutableStateOf(PlayerAudioMode.NORMAL) }
-    var isSilentFilmAutoPiano by remember(cartoon.id) { mutableStateOf(false) }
-    var hasTriedAudioFallback by remember(cartoon.id) { mutableStateOf(false) }
+    var isSilentFilmAutoPiano by remember { mutableStateOf(false) }
+    var hasTriedAudioFallback by remember { mutableStateOf(false) }
     val silenceDetector = remember { SilenceDetectingAudioProcessor() }
     val ragtimePiano = remember { RagtimePianoSynthesizer() }
     val audioBooster = remember { VintageAudioBooster() }
@@ -309,17 +343,19 @@ fun RetroPlayerScreen(
 
     // Optional "Did You Know?" AI Historical Context cards during playback
     var isDidYouKnowEnabled by remember { mutableStateOf(false) }
-    var didYouKnowFacts by remember(cartoon.id) {
+    var didYouKnowFacts by remember {
         mutableStateOf(CartoonTriviaAiService.buildCuratedHistoricalFacts(context, cartoon))
     }
-    var activeFactIndex by remember(cartoon.id) { mutableIntStateOf(0) }
+    var activeFactIndex by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(cartoon.id) {
+        didYouKnowFacts = CartoonTriviaAiService.buildCuratedHistoricalFacts(context, cartoon)
+        activeFactIndex = 0
         didYouKnowFacts = CartoonTriviaAiService.getDidYouKnowFacts(context, cartoon)
         activeFactIndex = 0
     }
 
-    LaunchedEffect(isDidYouKnowEnabled, isPlaying, didYouKnowFacts.size) {
+    LaunchedEffect(isDidYouKnowEnabled, isPlaying, didYouKnowFacts.size, cartoon.id) {
         if (isDidYouKnowEnabled && didYouKnowFacts.size > 1) {
             while (isDidYouKnowEnabled) {
                 delay(12_000L)
@@ -331,9 +367,9 @@ fun RetroPlayerScreen(
     }
 
     // Marathon autoplay countdown & Up Next controls
-    var marathonCountdown by remember(cartoon.id) { mutableIntStateOf(5) }
-    var isAutoplayCancelled by remember(cartoon.id) { mutableStateOf(false) }
-    var isUpNextPeekDismissed by remember(cartoon.id) { mutableStateOf(false) }
+    var marathonCountdown by remember { mutableIntStateOf(5) }
+    var isAutoplayCancelled by remember { mutableStateOf(false) }
+    var isUpNextPeekDismissed by remember { mutableStateOf(false) }
 
     // ExoPlayer initialization with decoder fallback, silence-detecting AudioSink, and movie audio attributes
     val exoPlayer = remember {
@@ -437,6 +473,41 @@ fun RetroPlayerScreen(
 
     var lastPreparedMediaKey by remember { mutableStateOf<String?>(null) }
 
+    // Cleanly stop previous media and reset per-cartoon state on every transition
+    LaunchedEffect(cartoon.id, activeLiveChannel?.id) {
+        val oldId = prevCartoonId
+        if (oldId != null && oldId != cartoon.id && !prevIsLiveTvMode && !isEnded &&
+            exoPlayer.currentMediaItem?.mediaId == oldId
+        ) {
+            val prevPos = exoPlayer.currentPosition.coerceAtLeast(0L)
+            val prevDur = exoPlayer.duration.coerceAtLeast(durationMs)
+            if (prevPos > 0L) {
+                latestOnSaveProgress(oldId, prevPos, prevDur)
+            }
+        }
+        if (oldId != null && (oldId != cartoon.id || prevIsLiveTvMode != isLiveTvMode)) {
+            exoPlayer.stop()
+            exoPlayer.clearMediaItems()
+            silenceDetector.resetForNewMedia()
+            isPlaying = false
+            isBuffering = true
+            isEnded = false
+            playbackError = null
+            hasAutoRetried = false
+            isUserSeeking = false
+            seekSliderPosition = 0f
+            isSilentFilmAutoPiano = false
+            hasTriedAudioFallback = false
+            marathonCountdown = 5
+            isAutoplayCancelled = false
+            isUpNextPeekDismissed = false
+            currentPositionMs = if (isLiveTvMode) liveStartOffsetMs.coerceAtLeast(0L) else cartoon.watchProgressMs.coerceAtLeast(0L)
+            durationMs = cartoon.durationMs.coerceAtLeast(0L)
+        }
+        prevCartoonId = cartoon.id
+        prevIsLiveTvMode = isLiveTvMode
+    }
+
     // Connect streamUrl with rich MediaMetadata & optional sidecar subtitles
     LaunchedEffect(streamUrl, subtitleUrl, cartoon.id, activeLiveChannel?.id) {
         if (!streamUrl.isNullOrBlank()) {
@@ -452,6 +523,8 @@ fun RetroPlayerScreen(
             isBuffering = true
             isEnded = false
             isSilentFilmAutoPiano = false
+            exoPlayer.stop()
+            exoPlayer.clearMediaItems()
             silenceDetector.resetForNewMedia()
             val metadata = MediaMetadata.Builder()
                 .setTitle(cartoon.title)
@@ -488,7 +561,7 @@ fun RetroPlayerScreen(
     }
 
     // Automatic backup stream failover on mirror error
-    LaunchedEffect(playbackError) {
+    LaunchedEffect(playbackError, cartoon.id) {
         if (playbackError != null && !hasAutoRetried) {
             hasAutoRetried = true
             delay(1200)
@@ -500,6 +573,8 @@ fun RetroPlayerScreen(
     DisposableEffect(exoPlayer) {
         val listener = object : Player.Listener {
             override fun onPlaybackStateChanged(state: Int) {
+                val activeMediaId = exoPlayer.currentMediaItem?.mediaId
+                if (activeMediaId != null && activeMediaId != latestCartoon.id) return
                 isBuffering = state == Player.STATE_BUFFERING
                 if (state == Player.STATE_READY) {
                     durationMs = exoPlayer.duration.coerceAtLeast(0L)
@@ -513,7 +588,9 @@ fun RetroPlayerScreen(
                         latestOnSaveProgress(latestCartoon.id, exoPlayer.currentPosition.coerceAtLeast(0L), durationMs)
                     }
                 } else if (state == Player.STATE_ENDED) {
-                    if (latestIsLiveTvMode) {
+                    if (latestSleepTimerMode == SleepTimerMode.END_OF_SHORT) {
+                        latestOnSleepTimerExpired()
+                    } else if (latestIsLiveTvMode) {
                         // In 24/7 Live TV mode, seamlessly roll into the next scheduled short
                         latestOnPlayNext()
                     } else {
@@ -572,7 +649,10 @@ fun RetroPlayerScreen(
             RetroPlaybackService.detachPlayerAndReleaseController(exoPlayer, controllerFuture)
             val currentPos = exoPlayer.currentPosition
             val totalDur = exoPlayer.duration.coerceAtLeast(durationMs)
-            if (currentPos > 0 && !isEnded && !latestIsLiveTvMode) {
+            val activeMediaId = exoPlayer.currentMediaItem?.mediaId
+            if (currentPos > 0 && !isEnded && !latestIsLiveTvMode &&
+                (activeMediaId == null || activeMediaId == latestCartoon.id)
+            ) {
                 latestOnSaveProgress(latestCartoon.id, currentPos, totalDur)
             }
             exoPlayer.release()
@@ -582,7 +662,8 @@ fun RetroPlayerScreen(
     // Position tracking & silent-era 0-amplitude PCM track detection
     LaunchedEffect(exoPlayer, isPlaying, cartoon.id) {
         while (true) {
-            if (isPlaying && !isUserSeeking) {
+            val matchesCurrentMedia = exoPlayer.currentMediaItem?.mediaId == latestCartoon.id
+            if (isPlaying && !isUserSeeking && !latestIsResolving && !latestStreamUrl.isNullOrBlank() && matchesCurrentMedia) {
                 currentPositionMs = exoPlayer.currentPosition.coerceAtLeast(0L)
                 durationMs = exoPlayer.duration.coerceAtLeast(durationMs)
                 if (silenceDetector.hasDetectedAudibleAudio()) {
@@ -673,6 +754,7 @@ fun RetroPlayerScreen(
         ) {
             delay(4000)
             areControlsVisible = false
+            restoreRootFocus()
         }
     }
 
@@ -740,7 +822,8 @@ fun RetroPlayerScreen(
                                 lastInteractionTime = System.currentTimeMillis()
                                 true
                             } else {
-                                val newPos = (exoPlayer.currentPosition + 10000L).coerceAtMost(durationMs)
+                                val target = exoPlayer.currentPosition + 10_000L
+                                val newPos = if (durationMs > 0L) target.coerceAtMost(durationMs) else target
                                 exoPlayer.seekTo(newPos)
                                 currentPositionMs = newPos
                                 showForwardGesture = true
@@ -803,7 +886,8 @@ fun RetroPlayerScreen(
                                 if (isLiveTvMode) {
                                     onChannelSurf(1)
                                 } else {
-                                    val newPos = (exoPlayer.currentPosition + 10000L).coerceAtMost(durationMs)
+                                    val target = exoPlayer.currentPosition + 10_000L
+                                    val newPos = if (durationMs > 0L) target.coerceAtMost(durationMs) else target
                                     exoPlayer.seekTo(newPos)
                                     currentPositionMs = newPos
                                     showForwardGesture = true
@@ -854,10 +938,11 @@ fun RetroPlayerScreen(
                         }
                         KeyEvent.KEYCODE_BACK -> {
                             when {
-                                showLiveMiniGuide -> showLiveMiniGuide = false
-                                showQueueDrawer -> showQueueDrawer = false
-                                showSpeedSubtitlePanel -> showSpeedSubtitlePanel = false
-                                showSleepTimerPanel -> showSleepTimerPanel = false
+                                hasOpenOverlayPanel -> closeAllOverlayPanels()
+                                isTelevision && areControlsVisible && !isRootPlayerFocused -> {
+                                    areControlsVisible = false
+                                    restoreRootFocus()
+                                }
                                 else -> onClose()
                             }
                             true
@@ -873,7 +958,7 @@ fun RetroPlayerScreen(
                             val width = size.width
                             if (offset.x < width * 0.4f) {
                                 if (latestIsLiveTvMode) {
-                                    onChannelSurf(-1)
+                                    latestOnChannelSurf(-1)
                                 } else {
                                     val newPos = (exoPlayer.currentPosition - 10000L).coerceAtLeast(0L)
                                     exoPlayer.seekTo(newPos)
@@ -882,26 +967,31 @@ fun RetroPlayerScreen(
                                 }
                             } else if (offset.x > width * 0.6f) {
                                 if (latestIsLiveTvMode) {
-                                    onChannelSurf(1)
+                                    latestOnChannelSurf(1)
                                 } else {
-                                    val newPos = (exoPlayer.currentPosition + 10000L).coerceAtMost(durationMs)
+                                    val target = exoPlayer.currentPosition + 10_000L
+                                    val newPos = if (durationMs > 0L) target.coerceAtMost(durationMs) else target
                                     exoPlayer.seekTo(newPos)
                                     currentPositionMs = newPos
                                     showForwardGesture = true
                                 }
                             } else {
                                 // Double tap center: Cycle aspect ratio
-                                val nextMode = when (aspectMode) {
+                                val nextMode = when (latestAspectMode) {
                                     AspectMode.ORIGINAL -> AspectMode.FIT
                                     AspectMode.FIT -> AspectMode.FILL
                                     AspectMode.FILL -> AspectMode.ORIGINAL
                                 }
-                                onAspectChange(nextMode)
+                                latestOnAspectChange(nextMode)
                             }
                             lastInteractionTime = System.currentTimeMillis()
                         },
                         onTap = {
-                            areControlsVisible = !areControlsVisible
+                            if (showLiveMiniGuide || showQueueDrawer || showSpeedSubtitlePanel || showSleepTimerPanel) {
+                                closeAllOverlayPanels()
+                            } else {
+                                areControlsVisible = !areControlsVisible
+                            }
                             lastInteractionTime = System.currentTimeMillis()
                         }
                     )
@@ -923,12 +1013,17 @@ fun RetroPlayerScreen(
                     )
                     this.resizeMode = resizeMode
                     applySubtitleAppearance(this, subtitleSize, subtitleStyle)
+                    lastAppliedSubtitleConfig = subtitleSize to subtitleStyle
                 }
             },
             update = { view ->
                 view.resizeMode = resizeMode
                 view.keepScreenOn = shouldKeepScreenAwake
-                applySubtitleAppearance(view, subtitleSize, subtitleStyle)
+                val config = subtitleSize to subtitleStyle
+                if (lastAppliedSubtitleConfig != config) {
+                    applySubtitleAppearance(view, subtitleSize, subtitleStyle)
+                    lastAppliedSubtitleConfig = config
+                }
             },
             modifier = Modifier.fillMaxSize()
         )
@@ -1874,10 +1969,12 @@ fun RetroPlayerScreen(
                             val upcomingCount = (playbackQueue.size - 1 - playbackQueueIndex).coerceAtLeast(0)
                             TvFocusableIconButton(
                                 onClick = {
-                                    showQueueDrawer = !showQueueDrawer
-                                    if (showQueueDrawer) {
+                                    val next = !showQueueDrawer
+                                    showQueueDrawer = next
+                                    if (next) {
                                         showSleepTimerPanel = false
                                         showSpeedSubtitlePanel = false
+                                        showLiveMiniGuide = false
                                     }
                                     lastInteractionTime = System.currentTimeMillis()
                                 },
@@ -1972,10 +2069,12 @@ fun RetroPlayerScreen(
                         // Bedtime Sleep Timer Toggle
                         TvFocusableIconButton(
                             onClick = {
-                                showSleepTimerPanel = !showSleepTimerPanel
-                                if (showSleepTimerPanel) {
+                                val next = !showSleepTimerPanel
+                                showSleepTimerPanel = next
+                                if (next) {
                                     showQueueDrawer = false
                                     showSpeedSubtitlePanel = false
+                                    showLiveMiniGuide = false
                                 }
                                 lastInteractionTime = System.currentTimeMillis()
                             },
@@ -2148,26 +2247,28 @@ fun RetroPlayerScreen(
                         horizontalArrangement = Arrangement.spacedBy(28.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        TvFocusableIconButton(
-                            onClick = {
-                                val newPos = (exoPlayer.currentPosition - 10000L).coerceAtLeast(0L)
-                                exoPlayer.seekTo(newPos)
-                                currentPositionMs = newPos
-                                showRewindGesture = true
-                                lastInteractionTime = System.currentTimeMillis()
-                            },
-                            modifier = Modifier
-                                .size(56.dp)
-                                .clip(CircleShape)
-                                .background(Color.Black.copy(alpha = 0.5f)),
-                            tag = "player_rewind_button"
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.FastRewind,
-                                contentDescription = stringResource(R.string.rewind_10s),
-                                tint = Color.White,
-                                modifier = Modifier.size(32.dp)
-                            )
+                        if (!isLiveTvMode) {
+                            TvFocusableIconButton(
+                                onClick = {
+                                    val newPos = (exoPlayer.currentPosition - 10000L).coerceAtLeast(0L)
+                                    exoPlayer.seekTo(newPos)
+                                    currentPositionMs = newPos
+                                    showRewindGesture = true
+                                    lastInteractionTime = System.currentTimeMillis()
+                                },
+                                modifier = Modifier
+                                    .size(56.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.Black.copy(alpha = 0.5f)),
+                                tag = "player_rewind_button"
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.FastRewind,
+                                    contentDescription = stringResource(R.string.rewind_10s),
+                                    tint = Color.White,
+                                    modifier = Modifier.size(32.dp)
+                                )
+                            }
                         }
 
                         TvFocusableIconButton(
@@ -2189,26 +2290,29 @@ fun RetroPlayerScreen(
                             )
                         }
 
-                        TvFocusableIconButton(
-                            onClick = {
-                                val newPos = (exoPlayer.currentPosition + 10000L).coerceAtMost(durationMs)
-                                exoPlayer.seekTo(newPos)
-                                currentPositionMs = newPos
-                                showForwardGesture = true
-                                lastInteractionTime = System.currentTimeMillis()
-                            },
-                            modifier = Modifier
-                                .size(56.dp)
-                                .clip(CircleShape)
-                                .background(Color.Black.copy(alpha = 0.5f)),
-                            tag = "player_forward_button"
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.FastForward,
-                                contentDescription = stringResource(R.string.forward_10s),
-                                tint = Color.White,
-                                modifier = Modifier.size(32.dp)
-                            )
+                        if (!isLiveTvMode) {
+                            TvFocusableIconButton(
+                                onClick = {
+                                    val target = exoPlayer.currentPosition + 10_000L
+                                    val newPos = if (durationMs > 0L) target.coerceAtMost(durationMs) else target
+                                    exoPlayer.seekTo(newPos)
+                                    currentPositionMs = newPos
+                                    showForwardGesture = true
+                                    lastInteractionTime = System.currentTimeMillis()
+                                },
+                                modifier = Modifier
+                                    .size(56.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.Black.copy(alpha = 0.5f)),
+                                tag = "player_forward_button"
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.FastForward,
+                                    contentDescription = stringResource(R.string.forward_10s),
+                                    tint = Color.White,
+                                    modifier = Modifier.size(32.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -2411,7 +2515,12 @@ fun RetroPlayerScreen(
             onSelectSleepTimer = { mode ->
                 onSelectSleepTimer(mode)
                 showSleepTimerPanel = false
+                restoreRootFocus()
                 lastInteractionTime = System.currentTimeMillis()
+            },
+            onClose = {
+                showSleepTimerPanel = false
+                restoreRootFocus()
             },
             modifier = Modifier
                 .align(Alignment.TopEnd)
@@ -2438,7 +2547,10 @@ fun RetroPlayerScreen(
                 onSelectSubtitleStyle(it)
                 lastInteractionTime = System.currentTimeMillis()
             },
-            onClose = { showSpeedSubtitlePanel = false },
+            onClose = {
+                showSpeedSubtitlePanel = false
+                restoreRootFocus()
+            },
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .statusBarsPadding()
@@ -2455,7 +2567,10 @@ fun RetroPlayerScreen(
                 lastInteractionTime = System.currentTimeMillis()
                 onTuneLiveChannel(channel)
             },
-            onDismiss = { showLiveMiniGuide = false },
+            onDismiss = {
+                showLiveMiniGuide = false
+                restoreRootFocus()
+            },
             modifier = Modifier.align(Alignment.CenterEnd)
         )
 
@@ -2534,10 +2649,12 @@ fun RetroPlayerScreen(
                         IconButton(
                             onClick = {
                                 showQueueDrawer = false
+                                restoreRootFocus()
                                 lastInteractionTime = System.currentTimeMillis()
                             },
                             modifier = Modifier
                                 .size(48.dp)
+                                .focusRequester(queueDrawerFocusRequester)
                                 .onFocusChanged { closeQueueFocused = it.isFocused }
                                 .background(
                                     if (closeQueueFocused) RetroGold else CinemaSurfaceVariant,
@@ -2770,7 +2887,7 @@ private fun formatTimeMs(timeMs: Long): String {
     val totalSeconds = timeMs / 1000
     val minutes = totalSeconds / 60
     val seconds = totalSeconds % 60
-    return String.format("%02d:%02d", minutes, seconds)
+    return String.format(java.util.Locale.US, "%02d:%02d", minutes, seconds)
 }
 
 internal tailrec fun Context.findHostActivity(): Activity? = when (this) {

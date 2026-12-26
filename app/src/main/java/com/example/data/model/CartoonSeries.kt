@@ -39,9 +39,10 @@ object CartoonSeriesCatalog {
         classicsSciFiList: List<CartoonItem>,
         serialsList: List<CartoonItem>,
         favoriteSeriesIds: Set<String> = emptySet(),
-        context: Context
+        context: Context,
+        featuredList: List<CartoonItem> = emptyList()
     ): List<CartoonSeries> {
-        val allPool = (supermanList + popeyeList + bettyList + classicsSciFiList + serialsList).distinctBy { it.id }
+        val allPool = (featuredList + supermanList + popeyeList + bettyList + classicsSciFiList + serialsList).distinctBy { it.id }
 
         val supermanEpisodes = filterEpisodesForSeries(SERIES_SUPERMAN, allPool).ifEmpty { supermanList }
         val popeyeEpisodes = filterEpisodesForSeries(SERIES_POPEYE, allPool).ifEmpty { popeyeList }
@@ -208,7 +209,7 @@ object CartoonSeriesCatalog {
             text.contains("casper") || text.contains("herman") || text.contains("katnip") -> SERIES_CASPER_FRIENDS
             text.contains("stone age") || text.contains("granite") || text.contains("bleep") -> SERIES_STONE_AGE_SCIFI
             text.contains("felix") -> SERIES_FELIX_CAT
-            text.contains("keaton") || text.contains("stooges") -> SERIES_CLASSIC_SLAPSTICK
+            text.contains("keaton") || text.contains("stooges") || text.contains("disorder") -> SERIES_CLASSIC_SLAPSTICK
             text.contains("looney") || text.contains("merrie") || text.contains("daffy") ||
                 text.contains("porky") || text.contains("wabbit") || text.contains("hare") ||
                 text.contains("kitties") || text.contains("woody") -> SERIES_LOONEY_PD

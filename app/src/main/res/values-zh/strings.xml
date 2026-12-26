@@ -45,7 +45,7 @@
     <string name="support">支持我们</string>
     <string name="support_title">支持 RetroToon</string>
     <string name="support_banner_title">喜欢这些复古动画吗？</string>
-    <string name="support_banner_subtitle">支持我们保持100%无广告并保护珍贵经典影像。</string>
+    <string name="support_banner_subtitle" formatted="false">支持我们保持100%无广告并保护珍贵经典影像。</string>
     <string name="recently_watched">最近观看</string>
     <string name="continue_watching">继续观看</string>
     <string name="clear_history">清除历史</string>
@@ -110,15 +110,15 @@
     <string name="consulting_archives">正在查阅电影档案文献...</string>
     <string name="update_byok_key">更新个人 Gemini 密钥 (BYOK)</string>
     <string name="use_byok_key">使用个人 Gemini 密钥（可选）</string>
-    <string name="byok_disclaimer">可选：输入您在 Google AI Studio 申请的 Gemini API 密钥，即可使用您自己的配额进行实时云端问答。留空则自动使用100%完全免费的内置本地学者。</string>
+    <string name="byok_disclaimer" formatted="false">可选：输入您在 Google AI Studio 申请的 Gemini API 密钥，即可使用您自己的配额进行实时云端问答。留空则自动使用100%完全免费的内置本地学者。</string>
     <string name="byok_hint">AIzaSy...（仅安全保存在您的设备本地）</string>
     <string name="save">保存</string>
     <string name="copy_link">复制链接</string>
     <string name="support_indie_preservation">支持独立数字保护项目</string>
-    <string name="donation_header_subtitle">100% 免费 • 零广告 • 公共领域</string>
+    <string name="donation_header_subtitle" formatted="false">100% 免费 • 零广告 • 公共领域</string>
     <string name="active_supporter_status">★ 赞助者尊享状态</string>
     <string name="thank_you_support">感谢您对经典动画修复与数字化工作的支持！</string>
-    <string name="donation_body_text">自愿赞助使 RetroToon TV 能够持续永久无广告运行，并协助对珍稀胶片动画进行数字化修复。</string>
+    <string name="donation_body_text" formatted="false">自愿赞助使 RetroToon TV 能够持续永久无广告运行，并协助对珍稀胶片动画进行数字化修复。</string>
     <string name="choose_tip_amount">选择打赏金额</string>
     <string name="buy_coffee_kofi">在 Ko-fi 上请喝咖啡</string>
     <string name="kofi_description">专为独立开源项目设立的支持平台。无论金额多少，都能助力公共领域电影胶片数字化。</string>
@@ -208,7 +208,7 @@
     <string name="live_ch4_tagline">贝蒂娃娃、菲力猫与1930年代珍藏</string>
     <string name="home_live_banner_title">24/7 直播动画电视频道</string>
     <string name="home_live_banner_subtitle">%1$d个经典频道正在不间断播出 • 点击查看节目单</string>
-    <string name="search_pd_vault_title">100% 免费合法公版动画片库</string>
+    <string name="search_pd_vault_title" formatted="false">100% 免费合法公版动画片库</string>
     <string name="search_pd_vault_body">“%1$s”受版权保护，无法在此播放。试试这些同样精彩的黄金时代公版经典：</string>
     <string name="search_empty_pd_hint">试试搜索公版经典：Superman、Popeye、Looney Tunes、Casper、Stone Age 或 Colonel Bleep。</string>
     <string name="nav_favorites">收藏</string>
@@ -313,7 +313,7 @@
     <string name="trivia_bleep">1957 年首播的《布里普上校》享有“史上首部专为电视制作的全彩动画剧集”之誉。</string>
     <string name="trivia_woody">啄木鸟伍迪标志性的连珠炮笑声最初由梅尔·布兰克演绎，直到 1941 年由本·哈达威接棒。</string>
     <string name="trivia_felix">1928 年，一尊纸糊的菲力猫雕像成为了 RCA 实验性机械电视发射机播出的历史上第一幅电视画面！</string>
-    <string name="trivia_keaton">巴斯特·基顿坚持亲自完成高危动作特技且不剪辑镜头，只为让影院观众确信每个笑点都是百分之百真实演绎。</string>
+    <string name="trivia_keaton" formatted="false">巴斯特·基顿坚持亲自完成高危动作特技且不剪辑镜头，只为让影院观众确信每个笑点都是百分之百真实演绎。</string>
     <string name="trivia_pre1935">1930 年代初的描线上色画师为了完成一部仅 7 分钟的短片，往往需要手工描摹多达 10,000 张赛璐珞胶片帧。</string>
     <string name="trivia_default">在家庭电视普及之前，像《%1$s》（%2$s）这样的影院动画短片通常会与新闻简报一同在大电影院里放映。</string>
 
@@ -422,7 +422,7 @@
     <string name="playlist_icon_label">列表主题</string>
     <string name="playlist_create_confirm">创建播放列表</string>
     <string name="playlists_empty_title">打造您的专属动画节目单</string>
-    <string name="playlists_empty_subtitle">将经典短片自由编排为“周六早晨”或“睡前动画”等自定义列表——100% 本地保存在您的设备上。</string>
+    <string name="playlists_empty_subtitle" formatted="false">将经典短片自由编排为“周六早晨”或“睡前动画”等自定义列表——100% 本地保存在您的设备上。</string>
     <string name="add_to_playlist_action">加入列表</string>
     <string name="add_to_playlist_title">添加到播放列表</string>
     <string name="add_to_playlist_new_quick">+ 新建播放列表并添加</string>

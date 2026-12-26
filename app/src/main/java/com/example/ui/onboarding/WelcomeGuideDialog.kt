@@ -19,8 +19,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -124,25 +126,26 @@ fun WelcomeGuideDialog(
     var isBackFocused by remember { mutableStateOf(false) }
     var isSkipFocused by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) {
-        try {
-            primaryFocusRequester.requestFocus()
-        } catch (_: Exception) {
-        }
-    }
-
-    BackHandler {
-        if (currentStep > 0) {
-            currentStep--
-        } else {
-            onDismiss()
-        }
-    }
-
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
+        LaunchedEffect(Unit) {
+            kotlinx.coroutines.delay(120)
+            try {
+                primaryFocusRequester.requestFocus()
+            } catch (_: Exception) {
+            }
+        }
+
+        BackHandler {
+            if (currentStep > 0) {
+                currentStep--
+            } else {
+                onDismiss()
+            }
+        }
+
         Surface(
             modifier = Modifier
                 .fillMaxWidth(0.92f)
@@ -155,6 +158,7 @@ fun WelcomeGuideDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
                     .padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {

@@ -46,7 +46,7 @@
     <string name="support">Dukung</string>
     <string name="support_title">Dukung RetroToon</string>
     <string name="support_banner_title">Suka Kartun Klasik?</string>
-    <string name="support_banner_subtitle">Bantu RetroToon tetap 100% tanpa iklan dan dukung pelestarian film langka.</string>
+    <string name="support_banner_subtitle" formatted="false">Bantu RetroToon tetap 100% tanpa iklan dan dukung pelestarian film langka.</string>
     <string name="recently_watched">Baru Ditonton</string>
     <string name="continue_watching">Lanjutkan Menonton</string>
     <string name="clear_history">Hapus Riwayat</string>
@@ -111,15 +111,15 @@
     <string name="consulting_archives">Memeriksa arsip film...</string>
     <string name="update_byok_key">Perbarui Kunci Gemini Pribadi (BYOK)</string>
     <string name="use_byok_key">Gunakan Kunci Gemini Sendiri (Opsional)</string>
-    <string name="byok_disclaimer">Opsional: masukkan kunci API Gemini dari Google AI Studio untuk tanya jawab cloud sesuai kuota Anda. Kosongkan untuk memakai Sejarawan lokal 100% gratis.</string>
+    <string name="byok_disclaimer" formatted="false">Opsional: masukkan kunci API Gemini dari Google AI Studio untuk tanya jawab cloud sesuai kuota Anda. Kosongkan untuk memakai Sejarawan lokal 100% gratis.</string>
     <string name="byok_hint">AIzaSy... (disimpan lokal di perangkat Anda)</string>
     <string name="save">Simpan</string>
     <string name="copy_link">Salin Tautan</string>
     <string name="support_indie_preservation">Dukung Pelestarian Indie</string>
-    <string name="donation_header_subtitle">100% Gratis • Tanpa Iklan • Domain Publik</string>
+    <string name="donation_header_subtitle" formatted="false">100% Gratis • Tanpa Iklan • Domain Publik</string>
     <string name="active_supporter_status">★ Status Pendukung Aktif</string>
     <string name="thank_you_support">Terima kasih telah mendukung restorasi animasi klasik!</string>
-    <string name="donation_body_text">Kontribusi sukarela menjaga RetroToon TV 100% tanpa iklan dan membantu mendigitalkan kartun langka Fleischer &amp; Van Beuren.</string>
+    <string name="donation_body_text" formatted="false">Kontribusi sukarela menjaga RetroToon TV 100% tanpa iklan dan membantu mendigitalkan kartun langka Fleischer &amp; Van Beuren.</string>
     <string name="choose_tip_amount">Pilih Nominal Dukungan</string>
     <string name="buy_coffee_kofi">Traktir Kopi di Ko-fi</string>
     <string name="kofi_description">Kotak tip fleksibel untuk aplikasi sumber terbuka indie. Dukung digitalisasi film dengan nominal berapa pun.</string>
@@ -209,7 +209,7 @@
     <string name="live_ch4_tagline">Betty Boop, Felix the Cat &amp; awal 1930-an</string>
     <string name="home_live_banner_title">Saluran Kartun TV Langsung 24/7</string>
     <string name="home_live_banner_subtitle">%1$d saluran klasik tayang sekarang • Ketuk untuk Panduan TV</string>
-    <string name="search_pd_vault_title">Arsip Domain Publik 100% Gratis &amp; Legal</string>
+    <string name="search_pd_vault_title" formatted="false">Arsip Domain Publik 100% Gratis &amp; Legal</string>
     <string name="search_pd_vault_body">\"%1$s\" adalah waralaba berhak cipta dan tidak bisa diputar di sini. Coba kartun klasik domain publik ini:</string>
     <string name="search_empty_pd_hint">Coba Superman, Popeye, Looney Tunes, Casper, Stone Age, atau Colonel Bleep.</string>
     <string name="nav_favorites">Favorit</string>
@@ -306,7 +306,7 @@
     <string name="trivia_bleep">\'Colonel Bleep\' (1957) adalah serial kartun berwarna pertama khusus untuk televisi.</string>
     <string name="trivia_woody">Mel Blanc awalnya mengisi tawa khas Woody Woodpecker sebelum 1941.</string>
     <string name="trivia_felix">Pada 1928, patung Felix the Cat menjadi gambar pertama yang disiarkan TV eksperimental RCA!</string>
-    <string name="trivia_keaton">Buster Keaton selalu melakukan sendiri adegan berbahaya tanpa potongan kamera.</string>
+    <string name="trivia_keaton" formatted="false">Buster Keaton selalu melakukan sendiri adegan berbahaya tanpa potongan kamera.</string>
     <string name="trivia_pre1935">Seniman awal 1930-an menggambar hingga 10.000 frame untuk satu film 7 menit.</string>
     <string name="trivia_default">Sebelum TV rumah populer, film pendek seperti \'%1$s\' (%2$s) diputar di bioskop bersama berita film.</string>
     <string name="nav_downloads">Unduhan</string>
@@ -405,7 +405,7 @@
     <string name="playlist_icon_label">Tema</string>
     <string name="playlist_create_confirm">Buat Daftar Putar</string>
     <string name="playlists_empty_title">Buat Koleksi Kartun Anda Sendiri</string>
-    <string name="playlists_empty_subtitle">Kelompokkan film klasik ke daftar putar kustom — 100% tersimpan lokal di perangkat.</string>
+    <string name="playlists_empty_subtitle" formatted="false">Kelompokkan film klasik ke daftar putar kustom — 100% tersimpan lokal di perangkat.</string>
     <string name="add_to_playlist_action">Tambah ke Daftar</string>
     <string name="add_to_playlist_title">Tambah ke Daftar Putar</string>
     <string name="add_to_playlist_new_quick">+ Buat Daftar Baru &amp; Tambah</string>

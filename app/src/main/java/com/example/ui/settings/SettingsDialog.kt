@@ -160,6 +160,10 @@ fun SettingsDialog(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Color.Black.copy(alpha = 0.78f))
+                .clickable(
+                    indication = null,
+                    interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                ) { onDismiss() }
                 .padding(horizontal = 16.dp, vertical = 20.dp),
             contentAlignment = Alignment.Center
         ) {
@@ -168,6 +172,10 @@ fun SettingsDialog(
                     .fillMaxWidth()
                     .widthIn(max = 720.dp)
                     .heightIn(max = 720.dp)
+                    .clickable(
+                        indication = null,
+                        interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                    ) {}
                     .testTag("settings_dialog"),
                 shape = RoundedCornerShape(22.dp),
                 color = CinemaSurface,
@@ -977,7 +985,7 @@ fun formatSleepTimerCountdown(remainingMs: Long): String {
     val totalSec = (remainingMs / 1000L).coerceAtLeast(0L)
     val mins = totalSec / 60L
     val secs = totalSec % 60L
-    return String.format("%d:%02d", mins, secs)
+    return String.format(java.util.Locale.US, "%d:%02d", mins, secs)
 }
 
 fun formatSleepTimerBadge(

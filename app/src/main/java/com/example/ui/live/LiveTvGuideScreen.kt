@@ -654,7 +654,7 @@ private fun ChannelBadgeBlock(
                 letterSpacing = 1.sp
             )
             Text(
-                text = String.format("%02d", channelNumber),
+                text = String.format(java.util.Locale.US, "%02d", channelNumber),
                 color = Color.White,
                 fontSize = 24.sp,
                 fontWeight = FontWeight.ExtraBold

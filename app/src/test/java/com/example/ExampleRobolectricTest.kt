@@ -552,9 +552,9 @@ class ExampleRobolectricTest {
   }
 
   @Test
-  fun `verify versionCode and versionName updated to 9 and 1_8`() {
-    assertEquals(9, BuildConfig.VERSION_CODE)
-    assertEquals("1.8", BuildConfig.VERSION_NAME)
+  fun `verify versionCode and versionName updated to 10 and 1_9`() {
+    assertEquals(10, BuildConfig.VERSION_CODE)
+    assertEquals("1.9", BuildConfig.VERSION_NAME)
   }
 
   @Test
@@ -1700,5 +1700,106 @@ class ExampleRobolectricTest {
       }
     }
     assertNotNull(activity.window.decorView)
+  }
+
+  @Test
+  fun `verify CustomPlaylistDao upsertPlaylist preserves existing playlist items without cascade wipe`() = runBlocking {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    val dao = RetroToonDatabase.getInstance(context).customPlaylistDao()
+    dao.clearAllPlaylists()
+
+    val playlist = CustomPlaylistEntity(id = "pl_upsert_safe", name = "Original", iconKey = CustomPlaylistEntity.ICON_STAR)
+    dao.upsertPlaylist(playlist)
+    val item = sampleSupermanItems().first()
+    dao.upsertPlaylistItem(com.example.data.local.PlaylistItemEntity.fromCartoonItem(playlist.id, item, position = 0))
+
+    // Upsert updated playlist metadata with same primary key
+    dao.upsertPlaylist(playlist.copy(name = "Renamed"))
+
+    val itemsAfter = dao.getItemsForPlaylistOnce(playlist.id)
+    assertEquals(1, itemsAfter.size)
+    assertEquals(item.id, itemsAfter.first().cartoonId)
+    dao.clearAllPlaylists()
+  }
+
+  @Test
+  fun `verify LiveTvChannelEngine parseRuntimeMs handles fractional seconds decimals and duplicates`() {
+    assertEquals(503_000L, LiveTvChannelEngine.parseRuntimeMs("00:08:23.45"))
+    assertEquals(450_000L, LiveTvChannelEngine.parseRuntimeMs("7.5 min"))
+    assertEquals(432_000L, LiveTvChannelEngine.parseRuntimeMs("07:12 07:12"))
+    assertEquals(4_500_000L, LiveTvChannelEngine.parseRuntimeMs("1h 15m"))
+  }
+
+  @Test
+  fun `verify LibraryBackupManager handles JSON nulls strips local URIs and remaps smart playlist IDs`() = runBlocking {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    val repository = CartoonRepository(context)
+    val prefs = UserPreferencesManager(context)
+    repository.clearAllPlaylists()
+    repository.clearWatchlist()
+
+    val raw = """
+      {
+        "version": 1,
+        "customPlaylists": [
+          {
+            "id": "smart_unwatched",
+            "name": "Imported Smart",
+            "iconKey": null,
+            "items": [
+              {
+                "id": "test_null_item",
+                "title": "Null Fields Test",
+                "year": null,
+                "creator": null,
+                "description": null,
+                "thumbnailUrl": null,
+                "videoStreamUrl": "file:///data/user/0/secret.mp4",
+                "mp4Filename": null
+              }
+            ]
+          }
+        ],
+        "watchlist": [],
+        "favoriteSeries": []
+      }
+    """.trimIndent()
+
+    val summary = LibraryBackupManager.importFromJson(raw, repository, prefs)
+    assertEquals(1, summary.playlistsImported)
+    val playlists = repository.customPlaylists.first()
+    assertEquals(1, playlists.size)
+    val restored = playlists.first()
+    assertFalse(SmartPlaylistsEngine.isSmartPlaylistId(restored.id))
+    val restoredItem = restored.items.first()
+    assertEquals("", restoredItem.year)
+    assertEquals("", restoredItem.creator)
+    assertEquals("https://archive.org/services/img/test_null_item", restoredItem.thumbnailUrl)
+    assertNull(restoredItem.videoStreamUrl)
+    repository.clearAllPlaylists()
+  }
+
+  @Test
+  fun `verify CartoonRepository clearRecentlyWatched clears watch progress state`() = runBlocking {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    val repository = CartoonRepository(context)
+    val item = sampleSupermanItems().first()
+    repository.recordRecentlyWatched(item, progressMs = 45_000L, durationMs = 420_000L)
+    repository.saveWatchProgress(item.id, 45_000L, 420_000L)
+    assertEquals(45_000L, repository.watchProgress.value[item.id])
+
+    repository.clearRecentlyWatched()
+    assertTrue(repository.watchProgress.value.isEmpty())
+    assertTrue(repository.watchDuration.value.isEmpty())
+  }
+
+  @Test
+  fun `verify RetroToonViewModel ignores watch time ticks while Kids Safe Mode is disabled`() {
+    val app = ApplicationProvider.getApplicationContext<android.app.Application>()
+    UserPreferencesManager(app).resetToDefaults()
+    val vm = RetroToonViewModel(app)
+    assertFalse(vm.uiState.value.kidsSafeSettings.isEnabled)
+    vm.recordPlaybackTimeTick(30L * 60_000L)
+    assertEquals(0L, vm.uiState.value.kidsSafeSettings.dailyWatchedMs)
   }
 }

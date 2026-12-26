@@ -46,7 +46,7 @@
     <string name="support">Підтримка</string>
     <string name="support_title">Підтримати RetroToon</string>
     <string name="support_banner_title">Любите класичну анімацію?</string>
-    <string name="support_banner_subtitle">Допоможіть зберегти RetroToon на 100% без реклами та архівувати рідкісні стрічки.</string>
+    <string name="support_banner_subtitle" formatted="false">Допоможіть зберегти RetroToon на 100% без реклами та архівувати рідкісні стрічки.</string>
     <string name="recently_watched">Нещодавно переглянуті</string>
     <string name="continue_watching">Продовжити перегляд</string>
     <string name="clear_history">Очистити історію</string>
@@ -111,15 +111,15 @@
     <string name="consulting_archives">Пошук в архівах кіно...</string>
     <string name="update_byok_key">Оновити ключ Gemini (BYOK)</string>
     <string name="use_byok_key">Використати власний ключ Gemini (необов\'язково)</string>
-    <string name="byok_disclaimer">Необов\'язково: введіть власний API-ключ Gemini з Google AI Studio. Залиште порожнім для безкоштовного вбудованого історика.</string>
+    <string name="byok_disclaimer" formatted="false">Необов\'язково: введіть власний API-ключ Gemini з Google AI Studio. Залиште порожнім для безкоштовного вбудованого історика.</string>
     <string name="byok_hint">AIzaSy... (зберігається локально на пристрої)</string>
     <string name="save">Зберегти</string>
     <string name="copy_link">Копіювати посилання</string>
     <string name="support_indie_preservation">Підтримайте незалежне збереження</string>
-    <string name="donation_header_subtitle">100% безкоштовно • Без реклами • Суспільне надбання</string>
+    <string name="donation_header_subtitle" formatted="false">100% безкоштовно • Без реклами • Суспільне надбання</string>
     <string name="active_supporter_status">★ Активний статус спонсора</string>
     <string name="thank_you_support">Дякуємо за підтримку реставрації класичної анімації!</string>
-    <string name="donation_body_text">Добровільні внески допомагають тримати RetroToon TV без реклами та оцифровувати рідкісні стрічки Fleischer і Van Beuren.</string>
+    <string name="donation_body_text" formatted="false">Добровільні внески допомагають тримати RetroToon TV без реклами та оцифровувати рідкісні стрічки Fleischer і Van Beuren.</string>
     <string name="choose_tip_amount">Оберіть суму підтримки</string>
     <string name="buy_coffee_kofi">Пригостити кавою на Ko-fi</string>
     <string name="kofi_description">Гнучка підтримка незалежних застосунків з відкритим кодом.</string>
@@ -209,7 +209,7 @@
     <string name="live_ch4_tagline">Бетті Буп, Фелікс і ранні 1930-ті</string>
     <string name="home_live_banner_title">Канали мультфільмів 24/7</string>
     <string name="home_live_banner_subtitle">%1$d каналів зараз в ефірі • Натисніть для телепрограми</string>
-    <string name="search_pd_vault_title">100% безкоштовний і легальний архів</string>
+    <string name="search_pd_vault_title" formatted="false">100% безкоштовний і легальний архів</string>
     <string name="search_pd_vault_body">\"%1$s\" захищено авторським правом. Спробуйте цю класику суспільного надбання:</string>
     <string name="search_empty_pd_hint">Спробуйте Superman, Popeye, Looney Tunes, Casper, Stone Age або Colonel Bleep.</string>
     <string name="nav_favorites">Вибране</string>
@@ -306,7 +306,7 @@
     <string name="trivia_bleep">\'Colonel Bleep\' (1957) став першим кольоровим мультсеріалом спеціально для ТБ.</string>
     <string name="trivia_woody">Мел Бланк спершу озвучував сміх Вуді Вудпекера до 1941 року.</string>
     <string name="trivia_felix">У 1928 році статуетка Кота Фелікса стала першим зображенням у телеефірі RCA!</string>
-    <string name="trivia_keaton">Бастер Кітон виконував усі трюки самостійно без склейок.</string>
+    <string name="trivia_keaton" formatted="false">Бастер Кітон виконував усі трюки самостійно без склейок.</string>
     <string name="trivia_pre1935">Художники малювали до 10 000 кадрів для одного 7-хвилинного мультфільму.</string>
     <string name="trivia_default">До появи домашнього ТБ такі фільми як \'%1$s\' (%2$s) показували в кінотеатрах.</string>
     <string name="nav_downloads">Завантаження</string>
@@ -405,7 +405,7 @@
     <string name="playlist_icon_label">Тема</string>
     <string name="playlist_create_confirm">Створити</string>
     <string name="playlists_empty_title">Створіть власні добірки</string>
-    <string name="playlists_empty_subtitle">Групуйте мультфільми у власні списки — 100% локально на пристрої.</string>
+    <string name="playlists_empty_subtitle" formatted="false">Групуйте мультфільми у власні списки — 100% локально на пристрої.</string>
     <string name="add_to_playlist_action">Додати в плейліст</string>
     <string name="add_to_playlist_title">Додати в плейліст</string>
     <string name="add_to_playlist_new_quick">+ Створити і додати</string>

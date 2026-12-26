@@ -46,7 +46,7 @@
     <string name="support">Steunen</string>
     <string name="support_title">Steun RetroToon</string>
     <string name="support_banner_title">Geniet je van klassieke tekenfilms?</string>
-    <string name="support_banner_subtitle">Houd RetroToon 100% reclamevrij en steun zeldzame restauratie.</string>
+    <string name="support_banner_subtitle" formatted="false">Houd RetroToon 100% reclamevrij en steun zeldzame restauratie.</string>
     <string name="recently_watched">Recent bekeken</string>
     <string name="continue_watching">Verder kijken</string>
     <string name="clear_history">Geschiedenis wissen</string>
@@ -111,15 +111,15 @@
     <string name="consulting_archives">Filmarchieven raadplegen...</string>
     <string name="update_byok_key">Eigen Gemini-sleutel bijwerken (BYOK)</string>
     <string name="use_byok_key">Gebruik je eigen Gemini-sleutel (Optioneel)</string>
-    <string name="byok_disclaimer">Optioneel: vul je eigen Google AI Studio Gemini API-sleutel in voor live V&amp;A via je eigen quotum. Laat leeg voor de 100% gratis lokale historicus.</string>
+    <string name="byok_disclaimer" formatted="false">Optioneel: vul je eigen Google AI Studio Gemini API-sleutel in voor live V&amp;A via je eigen quotum. Laat leeg voor de 100% gratis lokale historicus.</string>
     <string name="byok_hint">AIzaSy... (lokaal opgeslagen op je apparaat)</string>
     <string name="save">Opslaan</string>
     <string name="copy_link">Link kopiëren</string>
     <string name="support_indie_preservation">Steun onafhankelijke restauratie</string>
-    <string name="donation_header_subtitle">100% Gratis • Reclamevrij • Publiek domein</string>
+    <string name="donation_header_subtitle" formatted="false">100% Gratis • Reclamevrij • Publiek domein</string>
     <string name="active_supporter_status">★ Actieve supporterstatus</string>
     <string name="thank_you_support">Bedankt voor het steunen van klassieke animatierestauratie!</string>
-    <string name="donation_body_text">Vrijwillige bijdragen houden RetroToon TV 100% reclamevrij en helpen zeldzame Fleischer- en Van Beuren-films te digitaliseren.</string>
+    <string name="donation_body_text" formatted="false">Vrijwillige bijdragen houden RetroToon TV 100% reclamevrij en helpen zeldzame Fleischer- en Van Beuren-films te digitaliseren.</string>
     <string name="choose_tip_amount">Kies een bedrag</string>
     <string name="buy_coffee_kofi">Koop een koffie op Ko-fi</string>
     <string name="kofi_description">Een flexibele fooienpot voor onafhankelijke open-source apps. Steun filmdigitalisering met elk bedrag.</string>
@@ -209,7 +209,7 @@
     <string name="live_ch4_tagline">Betty Boop, Felix the Cat &amp; vroege jaren 30</string>
     <string name="home_live_banner_title">24/7 Live tv-tekenfilmkanalen</string>
     <string name="home_live_banner_subtitle">%1$d non-stop klassieke kanalen nu live • Tik voor tv-gids</string>
-    <string name="search_pd_vault_title">100% gratis en legaal publiek-domeinarchief</string>
+    <string name="search_pd_vault_title" formatted="false">100% gratis en legaal publiek-domeinarchief</string>
     <string name="search_pd_vault_body">\"%1$s\" is auteursrechtelijk beschermd en kan hier niet worden gestreamd. Probeer deze klassiekers:</string>
     <string name="search_empty_pd_hint">Probeer Superman, Popeye, Looney Tunes, Casper, Stone Age of Colonel Bleep.</string>
     <string name="nav_favorites">Favorieten</string>
@@ -306,7 +306,7 @@
     <string name="trivia_bleep">\'Colonel Bleep\' (1957) was de allereerste kleurentekenfilmserie speciaal voor televisie.</string>
     <string name="trivia_woody">Mel Blanc verzorgde oorspronkelijk de lach van Woody Woodpecker tot 1941.</string>
     <string name="trivia_felix">In 1928 was een beeldje van Felix the Cat het eerste beeld in een tv-uitzending van RCA!</string>
-    <string name="trivia_keaton">Buster Keaton deed zijn gevaarlijke stunts zelf zonder knippen in de film.</string>
+    <string name="trivia_keaton" formatted="false">Buster Keaton deed zijn gevaarlijke stunts zelf zonder knippen in de film.</string>
     <string name="trivia_pre1935">Kunstenaars tekenden tot 10.000 losse celluloidframes voor één filmpje van 7 minuten.</string>
     <string name="trivia_default">Vóór de komst van thuis-tv werden films zoals \'%1$s\' (%2$s) in de bioscoop vertoond vóór het journaal.</string>
     <string name="nav_downloads">Downloads</string>
@@ -405,7 +405,7 @@
     <string name="playlist_icon_label">Thema</string>
     <string name="playlist_create_confirm">Lijst maken</string>
     <string name="playlists_empty_title">Maak je eigen tekenfilmlijsten</string>
-    <string name="playlists_empty_subtitle">Groepeer klassiekers in lijsten zoals Zaterdagochtend of Bedtijd — 100% lokaal opgeslagen.</string>
+    <string name="playlists_empty_subtitle" formatted="false">Groepeer klassiekers in lijsten zoals Zaterdagochtend of Bedtijd — 100% lokaal opgeslagen.</string>
     <string name="add_to_playlist_action">Toevoegen aan lijst</string>
     <string name="add_to_playlist_title">Toevoegen aan afspeellijst</string>
     <string name="add_to_playlist_new_quick">+ Nieuwe lijst maken &amp; toevoegen</string>

@@ -45,7 +45,7 @@
     <string name="support">Apoyar</string>
     <string name="support_title">Apoyar RetroToon</string>
     <string name="support_banner_title">¿Disfrutas los dibujos clásicos?</string>
-    <string name="support_banner_subtitle">Mantén RetroToon 100% sin anuncios y preserva joyas raras.</string>
+    <string name="support_banner_subtitle" formatted="false">Mantén RetroToon 100% sin anuncios y preserva joyas raras.</string>
     <string name="recently_watched">Vistos Recientemente</string>
     <string name="continue_watching">Continuar Viendo</string>
     <string name="clear_history">Borrar Historial</string>
@@ -110,15 +110,15 @@
     <string name="consulting_archives">Consultando archivos de películas...</string>
     <string name="update_byok_key">Actualizar Clave Personal Gemini (BYOK)</string>
     <string name="use_byok_key">Usar Tu Propia Clave Gemini (Opcional)</string>
-    <string name="byok_disclaimer">Opcional: Ingresa tu propia clave de API de Google AI Studio Gemini para activar P&amp;R en la nube con tu cuota. Déjala vacía para usar el historiador gratuito en dispositivo.</string>
+    <string name="byok_disclaimer" formatted="false">Opcional: Ingresa tu propia clave de API de Google AI Studio Gemini para activar P&amp;R en la nube con tu cuota. Déjala vacía para usar el historiador gratuito en dispositivo.</string>
     <string name="byok_hint">AIzaSy... (guardada localmente en tu dispositivo)</string>
     <string name="save">Guardar</string>
     <string name="copy_link">Copiar Enlace</string>
     <string name="support_indie_preservation">Apoya la Preservación Independiente</string>
-    <string name="donation_header_subtitle">100% Gratis • Sin Anuncios • Dominio Público</string>
+    <string name="donation_header_subtitle" formatted="false">100% Gratis • Sin Anuncios • Dominio Público</string>
     <string name="active_supporter_status">★ Estado de Patrocinador Activo</string>
     <string name="thank_you_support">¡Gracias por apoyar la restauración de animación clásica!</string>
-    <string name="donation_body_text">Las contribuciones voluntarias mantienen RetroToon TV 100% sin publicidad y ayudan a digitalizar cortos raros de Fleischer y Van Beuren.</string>
+    <string name="donation_body_text" formatted="false">Las contribuciones voluntarias mantienen RetroToon TV 100% sin publicidad y ayudan a digitalizar cortos raros de Fleischer y Van Beuren.</string>
     <string name="choose_tip_amount">Elige un Monto de Propina</string>
     <string name="buy_coffee_kofi">Invítame un Café en Ko-fi</string>
     <string name="kofi_description">Una propina flexible para aplicaciones independientes y de código abierto. Apoya la digitalización de películas con cualquier monto.</string>
@@ -208,7 +208,7 @@
     <string name="live_ch4_tagline">Betty Boop, Félix el Gato y Joyas de los 30</string>
     <string name="home_live_banner_title">Canales de Caricaturas en Vivo 24/7</string>
     <string name="home_live_banner_subtitle">%1$d canales clásicos al aire ahora • Toca para la Guía TV</string>
-    <string name="search_pd_vault_title">Archivo 100% Gratuito y Legal de Dominio Público</string>
+    <string name="search_pd_vault_title" formatted="false">Archivo 100% Gratuito y Legal de Dominio Público</string>
     <string name="search_pd_vault_body">\"%1$s\" es una franquicia con derechos de autor y no puede emitirse aquí. Prueba estos clásicos de Dominio Público:</string>
     <string name="search_empty_pd_hint">Prueba clásicos de Dominio Público como Superman, Popeye, Looney Tunes, Casper, Stone Age o Colonel Bleep.</string>
     <string name="nav_favorites">Favoritos</string>
@@ -313,7 +313,7 @@
     <string name="trivia_bleep">Estrenado en 1957, \'Colonel Bleep\' ostenta el título de ser la primera serie animada producida a color específicamente para televisión.</string>
     <string name="trivia_woody">Mel Blanc interpretó originalmente la icónica risa entrecortada del Pájaro Loco antes de que Ben Hardaway asumiera el papel en 1941.</string>
     <string name="trivia_felix">¡En 1928, una estatua de papel maché del Gato Félix fue la primera imagen transmitida por el transmisor experimental de televisión mecánica de RCA!</string>
-    <string name="trivia_keaton">Buster Keaton insistía en realizar sus propias acrobacias arriesgadas sin cortes de cámara para que el público supiera que cada escena era 100 % real.</string>
+    <string name="trivia_keaton" formatted="false">Buster Keaton insistía en realizar sus propias acrobacias arriesgadas sin cortes de cámara para que el público supiera que cada escena era 100 % real.</string>
     <string name="trivia_pre1935">Los artistas de tinta y pintura de principios de los años 30 trazaban a mano hasta 10.000 fotogramas individuales en celuloide para un solo corto de 7 minutos.</string>
     <string name="trivia_default">Antes de que la televisión llegara a los hogares, cortometrajes animados como \'%1$s\' (%2$s) se proyectaban junto a los noticieros en grandes salas de cine.</string>
 
@@ -422,7 +422,7 @@
     <string name="playlist_icon_label">Tema de la lista</string>
     <string name="playlist_create_confirm">Crear lista</string>
     <string name="playlists_empty_title">Crea tus propias maratones</string>
-    <string name="playlists_empty_subtitle">Agrupa cortos clásicos en listas como Sábado por la mañana o Hora de dormir — guardadas 100 % en tu dispositivo.</string>
+    <string name="playlists_empty_subtitle" formatted="false">Agrupa cortos clásicos en listas como Sábado por la mañana o Hora de dormir — guardadas 100 % en tu dispositivo.</string>
     <string name="add_to_playlist_action">Añadir a lista</string>
     <string name="add_to_playlist_title">Añadir a lista</string>
     <string name="add_to_playlist_new_quick">+ Crear nueva lista y añadir</string>

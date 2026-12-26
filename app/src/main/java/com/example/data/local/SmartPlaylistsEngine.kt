@@ -28,7 +28,9 @@ object SmartPlaylistsEngine {
         val watchedIds = recentlyWatched.map { it.id }.toSet()
         val progressIds = uniqueCatalog.filter { it.watchProgressMs > 0L }.map { it.id }.toSet()
 
-        val continueItems = (uniqueCatalog.filter { it.watchProgressMs > 0L } + recentlyWatched)
+        val recentInProgress = recentlyWatched.filter { it.watchProgressMs > 0L }
+        val catalogInProgress = uniqueCatalog.filter { it.watchProgressMs > 0L }
+        val continueItems = (recentInProgress + catalogInProgress + recentlyWatched)
             .distinctBy { it.id }
             .take(25)
 
@@ -41,9 +43,10 @@ object SmartPlaylistsEngine {
             .map { it.toCartoonItem(isFavorite = watchlistIds.contains(it.id)) }
             .distinctBy { it.id }
 
+        val yearRegex = Regex("\\b(19\\d{2}|20\\d{2})\\b")
         val thirtiesItems = uniqueCatalog
             .filter { item ->
-                val year = item.year.filter { it.isDigit() }.toIntOrNull() ?: 0
+                val year = yearRegex.find(item.year)?.value?.toIntOrNull() ?: 0
                 year in 1930..1939
             }
             .take(25)
@@ -56,7 +59,8 @@ object SmartPlaylistsEngine {
                     playlist = CustomPlaylistEntity(
                         id = ID_CONTINUE_WATCHING,
                         name = context.getString(R.string.smart_playlist_continue),
-                        iconKey = CustomPlaylistEntity.ICON_MORNING
+                        iconKey = CustomPlaylistEntity.ICON_MORNING,
+                        createdAt = 0L
                     ),
                     items = continueItems
                 )
@@ -69,7 +73,8 @@ object SmartPlaylistsEngine {
                     playlist = CustomPlaylistEntity(
                         id = ID_UNWATCHED,
                         name = context.getString(R.string.smart_playlist_unwatched),
-                        iconKey = CustomPlaylistEntity.ICON_SLAPSTICK
+                        iconKey = CustomPlaylistEntity.ICON_SLAPSTICK,
+                        createdAt = 0L
                     ),
                     items = unwatchedItems
                 )
@@ -82,7 +87,8 @@ object SmartPlaylistsEngine {
                     playlist = CustomPlaylistEntity(
                         id = ID_OFFLINE_READY,
                         name = context.getString(R.string.smart_playlist_offline),
-                        iconKey = CustomPlaylistEntity.ICON_HERO
+                        iconKey = CustomPlaylistEntity.ICON_HERO,
+                        createdAt = 0L
                     ),
                     items = offlineItems
                 )
@@ -95,7 +101,8 @@ object SmartPlaylistsEngine {
                     playlist = CustomPlaylistEntity(
                         id = ID_GOLDEN_1930S,
                         name = context.getString(R.string.smart_playlist_1930s),
-                        iconKey = CustomPlaylistEntity.ICON_BEDTIME
+                        iconKey = CustomPlaylistEntity.ICON_BEDTIME,
+                        createdAt = 0L
                     ),
                     items = thirtiesItems
                 )

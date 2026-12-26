@@ -125,22 +125,43 @@ fun CartoonDetailDialog(
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
-    val downloadHelper = remember { DownloadHelper(context) }
     val playFocusRequester = remember { FocusRequester() }
     val archivalNote = remember(cartoon.id) { ArchivalHistorianHelper.buildArchivalNote(context, cartoon) }
     val isOfflineReady = downloadRecord?.status == DownloadStatus.COMPLETED && downloadRecord.hasValidLocalFile()
     val isDownloading = downloadRecord?.status == DownloadStatus.DOWNLOADING
+    var confirmDeleteDownload by remember(cartoon.id) { mutableStateOf(false) }
+
+    LaunchedEffect(confirmDeleteDownload) {
+        if (confirmDeleteDownload) {
+            kotlinx.coroutines.delay(4000L)
+            confirmDeleteDownload = false
+        }
+    }
 
     // On-device zero-cost TextToSpeech Audio Docent
-    var isSpeaking by remember { mutableStateOf(false) }
+    var isSpeaking by remember(cartoon.id) { mutableStateOf(false) }
     var ttsReady by remember { mutableStateOf(false) }
     val ttsRef = remember { mutableStateOf<TextToSpeech?>(null) }
 
     DisposableEffect(context) {
+        val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
         var instance: TextToSpeech? = null
         instance = TextToSpeech(context) { status ->
             if (status == TextToSpeech.SUCCESS) {
                 instance?.language = Locale.getDefault()
+                instance?.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
+                    override fun onStart(utteranceId: String?) {}
+                    override fun onDone(utteranceId: String?) {
+                        mainHandler.post { isSpeaking = false }
+                    }
+                    @Deprecated("Deprecated in Java")
+                    override fun onError(utteranceId: String?) {
+                        mainHandler.post { isSpeaking = false }
+                    }
+                    override fun onError(utteranceId: String?, errorCode: Int) {
+                        mainHandler.post { isSpeaking = false }
+                    }
+                })
                 ttsReady = true
             }
         }
@@ -175,6 +196,10 @@ fun CartoonDetailDialog(
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
+                .clickable(
+                    indication = null,
+                    interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                ) { onDismiss() }
                 .padding(horizontal = 16.dp, vertical = 16.dp),
             contentAlignment = Alignment.Center
         ) {
@@ -203,6 +228,10 @@ fun CartoonDetailDialog(
                     .fillMaxWidth(if (isWideOrLandscape) 0.90f else 0.94f)
                     .heightIn(max = (maxHeight * 0.94f).coerceAtMost(660.dp))
                     .border(1.5.dp, RetroGold.copy(alpha = 0.45f), RoundedCornerShape(18.dp))
+                    .clickable(
+                        indication = null,
+                        interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                    ) {}
                     .testTag("cartoon_detail_dialog")
             ) {
                 Column(
@@ -841,6 +870,7 @@ fun CartoonDetailDialog(
                                                             Text(stringResource(R.string.byok_hint), fontSize = 11.sp)
                                                         },
                                                         singleLine = true,
+                                                        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
                                                         colors = OutlinedTextFieldDefaults.colors(
                                                             focusedBorderColor = RetroGold,
                                                             unfocusedBorderColor = CinemaBorder,
@@ -882,18 +912,26 @@ fun CartoonDetailDialog(
                                 onClick = {
                                     when {
                                         isDownloading -> onCancelDownload?.invoke()
-                                        isOfflineReady -> onDeleteDownload?.invoke()
+                                        isOfflineReady -> {
+                                            if (confirmDeleteDownload) {
+                                                confirmDeleteDownload = false
+                                                onDeleteDownload?.invoke()
+                                            } else {
+                                                confirmDeleteDownload = true
+                                            }
+                                        }
                                         onDownload != null -> onDownload(cartoon)
                                         else -> {
                                             coroutineScope.launch {
-                                                downloadHelper.downloadCartoon(cartoon, cartoon.getResolvedStreamUrl())
+                                                DownloadHelper(context).downloadCartoon(cartoon, cartoon.getResolvedStreamUrl())
                                             }
                                         }
                                     }
                                 },
                                 border = androidx.compose.foundation.BorderStroke(
-                                    width = if (downloadFocused || isOfflineReady || isDownloading) 2.dp else 1.dp,
+                                    width = if (downloadFocused || isOfflineReady || isDownloading || confirmDeleteDownload) 2.dp else 1.dp,
                                     color = when {
+                                        confirmDeleteDownload -> RetroRuby
                                         downloadFocused -> RetroGold
                                         isOfflineReady -> Color(0xFF66BB6A)
                                         isDownloading -> RetroGold.copy(alpha = 0.75f)
@@ -910,11 +948,12 @@ fun CartoonDetailDialog(
                                 Icon(
                                     imageVector = when {
                                         isDownloading -> Icons.Default.Downloading
-                                        isOfflineReady -> if (downloadFocused) Icons.Default.Delete else Icons.Default.DownloadDone
+                                        isOfflineReady -> if (confirmDeleteDownload || downloadFocused) Icons.Default.Delete else Icons.Default.DownloadDone
                                         else -> Icons.Default.Download
                                     },
                                     contentDescription = null,
                                     tint = when {
+                                        confirmDeleteDownload -> RetroRuby
                                         downloadFocused -> RetroGold
                                         isOfflineReady -> Color(0xFF81C784)
                                         isDownloading -> RetroGold
@@ -929,7 +968,7 @@ fun CartoonDetailDialog(
                                             R.string.downloading_progress_label,
                                             downloadRecord?.progressPercent ?: 0
                                         )
-                                        isOfflineReady -> if (downloadFocused) {
+                                        isOfflineReady -> if (confirmDeleteDownload || downloadFocused) {
                                             stringResource(R.string.delete_download)
                                         } else {
                                             stringResource(R.string.downloaded_label)
@@ -937,6 +976,7 @@ fun CartoonDetailDialog(
                                         else -> stringResource(R.string.download)
                                     },
                                     color = when {
+                                        confirmDeleteDownload -> RetroRuby
                                         downloadFocused -> RetroGold
                                         isOfflineReady -> Color(0xFFC8E6C9)
                                         isDownloading -> RetroGold

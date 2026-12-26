@@ -33,16 +33,25 @@ class RetroPlaybackService : MediaSessionService() {
     private var playbackWakeLock: PowerManager.WakeLock? = null
 
     private val playerStateListener = object : Player.Listener {
+        private fun syncWakeLock() {
+            val activePlayer = mediaSession?.player
+            val isActive = activePlayer != null && (
+                activePlayer.isPlaying ||
+                    (activePlayer.playWhenReady && activePlayer.playbackState == Player.STATE_BUFFERING)
+                )
+            updateServiceWakeLock(isActive)
+        }
+
         override fun onIsPlayingChanged(isPlaying: Boolean) {
-            updateServiceWakeLock(isPlaying)
+            syncWakeLock()
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
-            val activePlayer = mediaSession?.player
-            val isActive = activePlayer != null &&
-                activePlayer.playWhenReady &&
-                (playbackState == Player.STATE_BUFFERING || playbackState == Player.STATE_READY)
-            updateServiceWakeLock(isActive)
+            syncWakeLock()
+        }
+
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            syncWakeLock()
         }
     }
 
@@ -55,7 +64,7 @@ class RetroPlaybackService : MediaSessionService() {
             .setChannelId(NOTIFICATION_CHANNEL_ID)
             .setChannelName(R.string.app_name)
             .build().apply {
-                setSmallIcon(R.mipmap.ic_launcher)
+                setSmallIcon(R.drawable.ic_launcher_monochrome)
             }
         setMediaNotificationProvider(notificationProvider)
 
@@ -177,6 +186,14 @@ class RetroPlaybackService : MediaSessionService() {
         return mediaSession
     }
 
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val result = super.onStartCommand(intent, flags, startId)
+        if (attachedUiPlayer == null && intent?.action == null) {
+            stopSelf(startId)
+        }
+        return result
+    }
+
     override fun onTaskRemoved(rootIntent: Intent?) {
         val player = mediaSession?.player
         if (player == null || !player.playWhenReady || player.mediaItemCount == 0 || player.playbackState == Player.STATE_ENDED) {
@@ -251,8 +268,6 @@ class RetroPlaybackService : MediaSessionService() {
             if (attachedUiPlayer === exoPlayer) {
                 attachedUiPlayer = null
                 instance?.detachAndStopIfIdle()
-            } else {
-                instance?.swapSessionPlayer(null)
             }
             if (controllerFuture != null) {
                 try {

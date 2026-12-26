@@ -46,7 +46,7 @@
     <string name="support">समर्थन</string>
     <string name="support_title">RetroToon का समर्थन करें</string>
     <string name="support_banner_title">क्लासिक कार्टून पसंद आ रहे हैं?</string>
-    <string name="support_banner_subtitle">RetroToon को 100% विज्ञापन-मुक्त रखने और दुर्लभ संरक्षण में मदद करें।</string>
+    <string name="support_banner_subtitle" formatted="false">RetroToon को 100% विज्ञापन-मुक्त रखने और दुर्लभ संरक्षण में मदद करें।</string>
     <string name="recently_watched">हाल ही में देखे गए</string>
     <string name="continue_watching">देखना जारी रखें</string>
     <string name="clear_history">इतिहास साफ़ करें</string>
@@ -111,15 +111,15 @@
     <string name="consulting_archives">फ़िल्म अभिलेखागार जाँचे जा रहे हैं...</string>
     <string name="update_byok_key">व्यक्तिगत Gemini कुंजी अपडेट करें (BYOK)</string>
     <string name="use_byok_key">अपनी Gemini कुंजी उपयोग करें (वैकल्पिक)</string>
-    <string name="byok_disclaimer">वैकल्पिक: अपने कोटे पर लाइव क्लाउड प्रश्नोत्तर के लिए अपनी Google AI Studio Gemini API कुंजी दर्ज करें। 100% निःशुल्क अंतर्निहित ऑन-डिवाइस इतिहासकार के लिए खाली छोड़ें।</string>
+    <string name="byok_disclaimer" formatted="false">वैकल्पिक: अपने कोटे पर लाइव क्लाउड प्रश्नोत्तर के लिए अपनी Google AI Studio Gemini API कुंजी दर्ज करें। 100% निःशुल्क अंतर्निहित ऑन-डिवाइस इतिहासकार के लिए खाली छोड़ें।</string>
     <string name="byok_hint">AIzaSy... (आपके डिवाइस पर स्थानीय रूप से संग्रहीत)</string>
     <string name="save">सहेजें</string>
     <string name="copy_link">लिंक कॉपी करें</string>
     <string name="support_indie_preservation">स्वतंत्र संरक्षण का समर्थन करें</string>
-    <string name="donation_header_subtitle">100% निःशुल्क • विज्ञापन-मुक्त • पब्लिक डोमेन</string>
+    <string name="donation_header_subtitle" formatted="false">100% निःशुल्क • विज्ञापन-मुक्त • पब्लिक डोमेन</string>
     <string name="active_supporter_status">★ सक्रिय समर्थक स्थिति</string>
     <string name="thank_you_support">क्लासिक एनिमेशन बहाली का समर्थन करने के लिए धन्यवाद!</string>
-    <string name="donation_body_text">स्वैच्छिक योगदान RetroToon TV को 100% विज्ञापन-मुक्त रखते हैं और दुर्लभ फ़्लिशर व वैन ब्यूरेन कार्टून को डिजिटल बनाने में मदद करते हैं।</string>
+    <string name="donation_body_text" formatted="false">स्वैच्छिक योगदान RetroToon TV को 100% विज्ञापन-मुक्त रखते हैं और दुर्लभ फ़्लिशर व वैन ब्यूरेन कार्टून को डिजिटल बनाने में मदद करते हैं।</string>
     <string name="choose_tip_amount">टिप राशि चुनें</string>
     <string name="buy_coffee_kofi">Ko-fi पर मेरे लिए कॉफ़ी खरीदें</string>
     <string name="kofi_description">स्वतंत्र ओपन-सोर्स ऐप के लिए एक लचीला टिप जार। किसी भी राशि से पब्लिक डोमेन फ़िल्म डिजिटलीकरण का समर्थन करें।</string>
@@ -209,7 +209,7 @@
     <string name="live_ch4_tagline">बेट्टी बूप, फ़ेलिक्स द कैट और शुरुआती 1930 के रत्न</string>
     <string name="home_live_banner_title">24/7 लाइव टीवी कार्टून चैनल</string>
     <string name="home_live_banner_subtitle">%1$d निरंतर क्लासिक चैनल अभी प्रसारित • टीवी गाइड के लिए टैप करें</string>
-    <string name="search_pd_vault_title">100% निःशुल्क और कानूनी पब्लिक डोमेन आर्काइव</string>
+    <string name="search_pd_vault_title" formatted="false">100% निःशुल्क और कानूनी पब्लिक डोमेन आर्काइव</string>
     <string name="search_pd_vault_body">\"%1$s\" एक कॉपीराइट स्टूडियो फ़्रैंचाइज़ी है और यहाँ स्ट्रीम नहीं हो सकती। इसके बजाय ये पसंदीदा पब्लिक डोमेन क्लासिक्स आज़माएँ:</string>
     <string name="search_empty_pd_hint">सुपरमैन, पोपेय, लूनी ट्यून्स, कैस्पर, स्टोन एज या कर्नल ब्लीप जैसा पब्लिक डोमेन क्लासिक आज़माएँ।</string>
     <string name="nav_favorites">पसंदीदा</string>
@@ -306,7 +306,7 @@
     <string name="trivia_bleep">1957 में शुरू हुआ \'कर्नल ब्लीप\' विशेष रूप से टीवी के लिए रंगीन निर्मित पहली एनिमेटेड कार्टून श्रृंखला है।</string>
     <string name="trivia_woody">1941 में बेन हार्डावे द्वारा भूमिका सँभालने से पहले मेल ब्लैंक ने वुडी वुडपेकर की प्रसिद्ध हँसी की आवाज़ दी थी।</string>
     <string name="trivia_felix">1928 में फ़ेलिक्स द कैट की एक मूर्ति RCA के प्रायोगिक मैकेनिकल टीवी ट्रांसमीटर द्वारा प्रसारित होने वाली पहली छवि बनी!</string>
-    <string name="trivia_keaton">बस्टर कीटन ने बिना कैमरा कट के अपने जोखिम भरे स्टंट स्वयं करने पर ज़ोर दिया ताकि दर्शक जान सकें कि गग 100% असली था।</string>
+    <string name="trivia_keaton" formatted="false">बस्टर कीटन ने बिना कैमरा कट के अपने जोखिम भरे स्टंट स्वयं करने पर ज़ोर दिया ताकि दर्शक जान सकें कि गग 100% असली था।</string>
     <string name="trivia_pre1935">1930 के दशक के शुरुआती कलाकार एक 7-मिनट के शॉर्ट के लिए 10,000 तक अलग-अलग सेलुलॉइड फ़्रेम हाथ से ट्रेस करते थे।</string>
     <string name="trivia_default">घरेलू टेलीविज़न के आम होने से पहले \'%1$s\' (%2$s) जैसे थिएट्रिकल कार्टून शॉर्ट्स सिनेमाघरों में समाचार रील के साथ दिखाए जाते थे।</string>
     <string name="nav_downloads">डाउनलोड</string>
@@ -405,7 +405,7 @@
     <string name="playlist_icon_label">प्लेलिस्ट थीम</string>
     <string name="playlist_create_confirm">प्लेलिस्ट बनाएँ</string>
     <string name="playlists_empty_title">अपनी कार्टून सूची बनाएँ</string>
-    <string name="playlists_empty_subtitle">क्लासिक शॉर्ट्स को कस्टम प्लेलिस्ट में बाँटें — आपके डिवाइस पर 100% स्थानीय रूप से संग्रहीत।</string>
+    <string name="playlists_empty_subtitle" formatted="false">क्लासिक शॉर्ट्स को कस्टम प्लेलिस्ट में बाँटें — आपके डिवाइस पर 100% स्थानीय रूप से संग्रहीत।</string>
     <string name="add_to_playlist_action">प्लेलिस्ट में जोड़ें</string>
     <string name="add_to_playlist_title">प्लेलिस्ट में जोड़ें</string>
     <string name="add_to_playlist_new_quick">+ नई प्लेलिस्ट बनाएँ और जोड़ें</string>

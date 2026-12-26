@@ -5,15 +5,23 @@ import android.util.Log
 import com.example.BuildConfig
 import com.example.R
 import com.example.data.model.CartoonItem
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import okhttp3.Call
+import okhttp3.Callback
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Response
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.IOException
 import java.net.URLEncoder
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 
 class ArchiveApiClient(private val context: Context? = null) {
 
@@ -46,6 +54,25 @@ class ArchiveApiClient(private val context: Context? = null) {
         return match?.value ?: text.filter { it.isDigit() }.take(4).ifBlank { fallbackYear }
     }
 
+    private suspend fun OkHttpClient.executeCancellable(request: Request): Response =
+        suspendCancellableCoroutine { cont ->
+            val call = newCall(request)
+            cont.invokeOnCancellation { call.cancel() }
+            call.enqueue(object : Callback {
+                override fun onFailure(call: Call, e: IOException) {
+                    if (cont.isActive) cont.resumeWithException(e)
+                }
+
+                override fun onResponse(call: Call, response: Response) {
+                    if (cont.isActive) {
+                        cont.resume(response)
+                    } else {
+                        response.close()
+                    }
+                }
+            })
+        }
+
     suspend fun searchCartoons(
         query: String,
         rows: Int = 30,
@@ -65,7 +92,7 @@ class ArchiveApiClient(private val context: Context? = null) {
                 .header("User-Agent", "RetroToonTV-Leanback/${BuildConfig.VERSION_NAME} (Android Leanback)")
                 .build()
 
-            client.newCall(request).execute().use { response ->
+            client.executeCancellable(request).use { response ->
                 if (!response.isSuccessful) {
                     Log.w(TAG, "Search request failed with HTTP ${response.code}")
                     return@withContext emptyList()
@@ -114,6 +141,8 @@ class ArchiveApiClient(private val context: Context? = null) {
                     )
                 }
             }
+        } catch (ce: CancellationException) {
+            throw ce
         } catch (e: Exception) {
             Log.e(TAG, "Error executing search: ${e.message}", e)
         }
@@ -132,7 +161,7 @@ class ArchiveApiClient(private val context: Context? = null) {
                 .header("User-Agent", "RetroToonTV-Leanback/${BuildConfig.VERSION_NAME} (Android Leanback)")
                 .build()
 
-            client.newCall(request).execute().use { response ->
+            client.executeCancellable(request).use { response ->
                 if (!response.isSuccessful) return@withContext emptyList()
                 val body = response.body?.string() ?: return@withContext emptyList()
                 val root = JSONObject(body)
@@ -167,6 +196,8 @@ class ArchiveApiClient(private val context: Context? = null) {
                         .thenByDescending { !it.contains("ia.mp4", ignoreCase = true) }
                 )
             }
+        } catch (ce: CancellationException) {
+            throw ce
         } catch (e: Exception) {
             Log.e(TAG, "Failed to resolve files for $identifier: ${e.message}")
             return@withContext emptyList()

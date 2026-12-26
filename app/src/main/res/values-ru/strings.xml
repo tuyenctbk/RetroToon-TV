@@ -45,7 +45,7 @@
     <string name="support">Поддержать</string>
     <string name="support_title">Поддержка RetroToon</string>
     <string name="support_banner_title">Нравятся винтажные мультфильмы?</string>
-    <string name="support_banner_subtitle">Помогите сохранить RetroToon без рекламы и сберечь редкие шедевры.</string>
+    <string name="support_banner_subtitle" formatted="false">Помогите сохранить RetroToon без рекламы и сберечь редкие шедевры.</string>
     <string name="recently_watched">Недавно просмотренные</string>
     <string name="continue_watching">Продолжить просмотр</string>
     <string name="clear_history">Очистить историю</string>
@@ -110,15 +110,15 @@
     <string name="consulting_archives">Обращение к киноархивам...</string>
     <string name="update_byok_key">Обновить ключ Gemini (BYOK)</string>
     <string name="use_byok_key">Использовать свой ключ Gemini (по желанию)</string>
-    <string name="byok_disclaimer">По желанию: Введите ваш API-ключ Gemini от Google AI Studio для вопросов с вашей квотой. Оставьте пустым для бесплатного локального историка.</string>
+    <string name="byok_disclaimer" formatted="false">По желанию: Введите ваш API-ключ Gemini от Google AI Studio для вопросов с вашей квотой. Оставьте пустым для бесплатного локального историка.</string>
     <string name="byok_hint">AIzaSy... (хранится локально на вашем устройстве)</string>
     <string name="save">Сохранить</string>
     <string name="copy_link">Копировать ссылку</string>
     <string name="support_indie_preservation">Поддержать сохранение архива</string>
-    <string name="donation_header_subtitle">100% бесплатно • Без рекламы • Общественное достояние</string>
+    <string name="donation_header_subtitle" formatted="false">100% бесплатно • Без рекламы • Общественное достояние</string>
     <string name="active_supporter_status">★ Статус активного мецената</string>
     <string name="thank_you_support">Спасибо за поддержку реставрации классической анимации!</string>
-    <string name="donation_body_text">Добровольные пожертвования сохраняют RetroToon TV свободным от рекламы и помогают оцифровке редких пленок Fleischer &amp; Van Beuren.</string>
+    <string name="donation_body_text" formatted="false">Добровольные пожертвования сохраняют RetroToon TV свободным от рекламы и помогают оцифровке редких пленок Fleischer &amp; Van Beuren.</string>
     <string name="choose_tip_amount">Выберите сумму чаевых</string>
     <string name="buy_coffee_kofi">Угостить кофе на Ko-fi</string>
     <string name="kofi_description">Гибкая площадка для поддержки инди-проектов. Поддержите оцифровку фильмов любой суммой.</string>
@@ -208,7 +208,7 @@
     <string name="live_ch4_tagline">Бетти Буп, Кот Феликс и сокровища 1930-х</string>
     <string name="home_live_banner_title">Круглосуточные ТВ-каналы мультфильмов</string>
     <string name="home_live_banner_subtitle">%1$d классических канала в эфире • Нажмите для телегида</string>
-    <string name="search_pd_vault_title">100% бесплатный и легальный архив Public Domain</string>
+    <string name="search_pd_vault_title" formatted="false">100% бесплатный и легальный архив Public Domain</string>
     <string name="search_pd_vault_body">«%1$s» защищён авторским правом и недоступен для показа. Попробуйте эти классические шедевры Public Domain:</string>
     <string name="search_empty_pd_hint">Попробуйте Superman, Popeye, Looney Tunes, Casper, Stone Age или Colonel Bleep.</string>
     <string name="nav_favorites">Избранное</string>
@@ -313,7 +313,7 @@
     <string name="trivia_bleep">Дебютировав в 1957 году, «Colonel Bleep» вошёл в историю как первый цветной мультсериал, созданный специально для телевидения.</string>
     <string name="trivia_woody">Мел Бланк первым исполнил знаменитый отрывистый смех Дятла Вуди, прежде чем в 1941 году роль перешла к Бену Хардауэю.</string>
     <string name="trivia_felix">В 1928 году статуэтка Кота Феликса из папье-маше стала самым первым изображением, переданным экспериментальным механическим телепередатчиком RCA!</string>
-    <string name="trivia_keaton">Бастер Китон настаивал на выполнении опасных трюков без монтажных склеек, чтобы зрители знали: всё происходит на 100 % по-настоящему.</string>
+    <string name="trivia_keaton" formatted="false">Бастер Китон настаивал на выполнении опасных трюков без монтажных склеек, чтобы зрители знали: всё происходит на 100 % по-настоящему.</string>
     <string name="trivia_pre1935">Художники-обводчики начала 1930-х вручную переносили на целлулоид до 10 000 отдельных кадров ради одного 7-минутного мультфильма.</string>
     <string name="trivia_default">До распространения домашнего телевидения короткометражки вроде «%1$s» (%2$s) показывали перед главными фильмами вместе с кинохроникой.</string>
 
@@ -422,7 +422,7 @@
     <string name="playlist_icon_label">Тема плейлиста</string>
     <string name="playlist_create_confirm">Создать плейлист</string>
     <string name="playlists_empty_title">Соберите собственные подборки</string>
-    <string name="playlists_empty_subtitle">Объединяйте классические выпуски в плейлисты «Субботнее утро» или «Перед сном» — всё хранится 100 % локально на устройстве.</string>
+    <string name="playlists_empty_subtitle" formatted="false">Объединяйте классические выпуски в плейлисты «Субботнее утро» или «Перед сном» — всё хранится 100 % локально на устройстве.</string>
     <string name="add_to_playlist_action">В плейлист</string>
     <string name="add_to_playlist_title">Добавить в плейлист</string>
     <string name="add_to_playlist_new_quick">+ Создать новый плейлист и добавить</string>

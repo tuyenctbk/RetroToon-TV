@@ -46,7 +46,7 @@
     <string name="support">Ủng hộ</string>
     <string name="support_title">Ủng hộ RetroToon</string>
     <string name="support_banner_title">Yêu thích hoạt hình kinh điển?</string>
-    <string name="support_banner_subtitle">Giữ RetroToon 100% không quảng cáo và hỗ trợ bảo tồn phim hiếm.</string>
+    <string name="support_banner_subtitle" formatted="false">Giữ RetroToon 100% không quảng cáo và hỗ trợ bảo tồn phim hiếm.</string>
     <string name="recently_watched">Đã xem gần đây</string>
     <string name="continue_watching">Tiếp tục xem</string>
     <string name="clear_history">Xóa lịch sử</string>
@@ -111,15 +111,15 @@
     <string name="consulting_archives">Đang tra cứu kho tư liệu phim...</string>
     <string name="update_byok_key">Cập nhật khóa Gemini cá nhân (BYOK)</string>
     <string name="use_byok_key">Dùng khóa Gemini của riêng bạn (Tùy chọn)</string>
-    <string name="byok_disclaimer">Tùy chọn: Nhập khóa API Gemini từ Google AI Studio để hỏi đáp đám mây bằng hạn mức của bạn. Để trống để dùng Sử gia tích hợp miễn phí 100%.</string>
+    <string name="byok_disclaimer" formatted="false">Tùy chọn: Nhập khóa API Gemini từ Google AI Studio để hỏi đáp đám mây bằng hạn mức của bạn. Để trống để dùng Sử gia tích hợp miễn phí 100%.</string>
     <string name="byok_hint">AIzaSy... (lưu cục bộ trên thiết bị)</string>
     <string name="save">Lưu</string>
     <string name="copy_link">Sao chép liên kết</string>
     <string name="support_indie_preservation">Ủng hộ bảo tồn độc lập</string>
-    <string name="donation_header_subtitle">100% Miễn phí • Không quảng cáo • Miền công cộng</string>
+    <string name="donation_header_subtitle" formatted="false">100% Miễn phí • Không quảng cáo • Miền công cộng</string>
     <string name="active_supporter_status">★ Trạng thái Người ủng hộ</string>
     <string name="thank_you_support">Cảm ơn bạn đã ủng hộ phục chế hoạt hình cổ điển!</string>
-    <string name="donation_body_text">Các khoản đóng góp tự nguyện giúp RetroToon TV không quảng cáo và hỗ trợ số hóa phim hiếm của Fleischer &amp; Van Beuren.</string>
+    <string name="donation_body_text" formatted="false">Các khoản đóng góp tự nguyện giúp RetroToon TV không quảng cáo và hỗ trợ số hóa phim hiếm của Fleischer &amp; Van Beuren.</string>
     <string name="choose_tip_amount">Chọn mức ủng hộ</string>
     <string name="buy_coffee_kofi">Mời tôi ly cà phê trên Ko-fi</string>
     <string name="kofi_description">Hũ tiền boa linh hoạt cho ứng dụng nguồn mở độc lập. Hỗ trợ số hóa phim miền công cộng với bất kỳ số tiền nào.</string>
@@ -209,7 +209,7 @@
     <string name="live_ch4_tagline">Betty Boop, Felix the Cat &amp; tuyệt phẩm đầu thập niên 1930</string>
     <string name="home_live_banner_title">Kênh hoạt hình TV trực tiếp 24/7</string>
     <string name="home_live_banner_subtitle">%1$d kênh kinh điển đang phát liên tục • Chạm để mở lịch TV</string>
-    <string name="search_pd_vault_title">Kho lưu trữ miền công cộng hợp pháp &amp; miễn phí 100%</string>
+    <string name="search_pd_vault_title" formatted="false">Kho lưu trữ miền công cộng hợp pháp &amp; miễn phí 100%</string>
     <string name="search_pd_vault_body">\"%1$s\" là thương hiệu có bản quyền nên không thể phát tại đây. Hãy thử các tác phẩm miền công cộng kinh điển sau:</string>
     <string name="search_empty_pd_hint">Thử các kinh điển như Superman, Popeye, Looney Tunes, Casper, Stone Age hoặc Colonel Bleep.</string>
     <string name="nav_favorites">Yêu thích</string>
@@ -306,7 +306,7 @@
     <string name="trivia_bleep">Ra mắt năm 1957, \'Colonel Bleep\' là loạt phim hoạt hình màu đầu tiên được sản xuất riêng cho truyền hình.</string>
     <string name="trivia_woody">Mel Blanc là người đầu tiên thể hiện tiếng cười đặc trưng của Woody Woodpecker trước khi Ben Hardaway đảm nhận năm 1941.</string>
     <string name="trivia_felix">Năm 1928, tượng giấy bồi của Felix the Cat trở thành hình ảnh đầu tiên được phát qua máy phát truyền hình cơ khí thử nghiệm của RCA!</string>
-    <string name="trivia_keaton">Buster Keaton luôn tự thực hiện các pha mạo hiểm không cắt cảnh để khán giả rạp tin rằng trò diễn thật 100%.</string>
+    <string name="trivia_keaton" formatted="false">Buster Keaton luôn tự thực hiện các pha mạo hiểm không cắt cảnh để khán giả rạp tin rằng trò diễn thật 100%.</string>
     <string name="trivia_pre1935">Họa sĩ đầu thập niên 1930 phải vẽ tay tới 10.000 khung hình celluloid chỉ cho một tập phim ngắn dài 7 phút.</string>
     <string name="trivia_default">Trước khi TV gia đình phổ biến, phim hoạt hình ngắn như \'%1$s\' (%2$s) được chiếu cùng bản tin thời sự trong các rạp phim lớn.</string>
     <string name="nav_downloads">Tải xuống</string>
@@ -405,7 +405,7 @@
     <string name="playlist_icon_label">Chủ đề danh sách phát</string>
     <string name="playlist_create_confirm">Tạo danh sách phát</string>
     <string name="playlists_empty_title">Tự tạo tuyển tập hoạt hình riêng</string>
-    <string name="playlists_empty_subtitle">Nhóm các phim ngắn thành danh sách phát như Sáng thứ Bảy hoặc Giờ đi ngủ — lưu 100% cục bộ.</string>
+    <string name="playlists_empty_subtitle" formatted="false">Nhóm các phim ngắn thành danh sách phát như Sáng thứ Bảy hoặc Giờ đi ngủ — lưu 100% cục bộ.</string>
     <string name="add_to_playlist_action">Thêm vào danh sách phát</string>
     <string name="add_to_playlist_title">Thêm vào danh sách phát</string>
     <string name="add_to_playlist_new_quick">+ Tạo danh sách mới &amp; thêm</string>

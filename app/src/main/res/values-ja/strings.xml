@@ -45,7 +45,7 @@
     <string name="support">支援する</string>
     <string name="support_title">RetroToonを支援</string>
     <string name="support_banner_title">クラシックアニメを楽しんでいますか？</string>
-    <string name="support_banner_subtitle">完全広告なしでの配信と貴重なアニメの保存活動を応援してください。</string>
+    <string name="support_banner_subtitle" formatted="false">完全広告なしでの配信と貴重なアニメの保存活動を応援してください。</string>
     <string name="recently_watched">最近再生した作品</string>
     <string name="continue_watching">続きから再生</string>
     <string name="clear_history">履歴を消去</string>
@@ -110,15 +110,15 @@
     <string name="consulting_archives">映画アーカイブを参照中...</string>
     <string name="update_byok_key">Geminiキーを更新 (BYOK)</string>
     <string name="use_byok_key">自身のGeminiキーを利用（任意）</string>
-    <string name="byok_disclaimer">任意: Google AI StudioのGemini APIキーを入力すると、ご自身の利用枠でリアルタイム質問ができます。空欄の場合は100%無料の内蔵オンデバイス研究員が機能します。</string>
+    <string name="byok_disclaimer" formatted="false">任意: Google AI StudioのGemini APIキーを入力すると、ご自身の利用枠でリアルタイム質問ができます。空欄の場合は100%無料の内蔵オンデバイス研究員が機能します。</string>
     <string name="byok_hint">AIzaSy... (端末内に安全にローカル保存)</string>
     <string name="save">保存</string>
     <string name="copy_link">リンクをコピー</string>
     <string name="support_indie_preservation">インディー保存活動を支援</string>
-    <string name="donation_header_subtitle">100% 無料 • 広告なし • パブリックドメイン</string>
+    <string name="donation_header_subtitle" formatted="false">100% 無料 • 広告なし • パブリックドメイン</string>
     <string name="active_supporter_status">★ アクティブサポーター</string>
     <string name="thank_you_support">クラシックアニメの修復活動へのご支援ありがとうございます！</string>
-    <string name="donation_body_text">皆様の温かいご支援により、RetroToon TVは完全広告なしを維持し、貴重なアニメフィルムのデジタル化を推進できています。</string>
+    <string name="donation_body_text" formatted="false">皆様の温かいご支援により、RetroToon TVは完全広告なしを維持し、貴重なアニメフィルムのデジタル化を推進できています。</string>
     <string name="choose_tip_amount">支援額を選択</string>
     <string name="buy_coffee_kofi">Ko-fiでコーヒーを奢る</string>
     <string name="kofi_description">インディー開発向けの寄付プラットフォームです。任意の金額でパブリックドメイン映画のデジタル保存を支援できます。</string>
@@ -208,7 +208,7 @@
     <string name="live_ch4_tagline">ベティ・ブープ・フィリックス＆1930年代傑作</string>
     <string name="home_live_banner_title">24時間ライブTVアニメチャンネル</string>
     <string name="home_live_banner_subtitle">%1$dチャンネルをノンストップ放送中 • タップで番組表へ</string>
-    <string name="search_pd_vault_title">100%無料・合法パブリックドメインアーカイブ</string>
+    <string name="search_pd_vault_title" formatted="false">100%無料・合法パブリックドメインアーカイブ</string>
     <string name="search_pd_vault_body">「%1$s」は著作権保護作品のため配信できません。代わりにこちらのパブリックドメイン名作をお楽しみください：</string>
     <string name="search_empty_pd_hint">Superman、Popeye、Looney Tunes、Casper、Stone Age、Colonel Bleepなどをお試しください。</string>
     <string name="nav_favorites">お気に入り</string>
@@ -313,7 +313,7 @@
     <string name="trivia_bleep">1957年に初放送された『Colonel Bleep』は、テレビ向けにカラー制作された史上初のアニメシリーズという栄誉を持っています。</string>
     <string name="trivia_woody">ウッディ・ウッドペッカーの象徴的なスタッカート笑い声は、1941年にベン・ハーダウェイが引き継ぐまでメル・ブランクが最初に演じていました。</string>
     <string name="trivia_felix">1928年、張り子人形のフィリックス・ザ・キャットは、RCAの実験的機械式テレビ送信機で放送された人類史上初の映像となりました！</string>
-    <string name="trivia_keaton">バスター・キートンは、ギャグが100%本物であることを観客に示すため、カット割りなしで危険なスタントを自ら演じることにこだわりました。</string>
+    <string name="trivia_keaton" formatted="false">バスター・キートンは、ギャグが100%本物であることを観客に示すため、カット割りなしで危険なスタントを自ら演じることにこだわりました。</string>
     <string name="trivia_pre1935">1930年代初頭のインク＆ペイント担当者は、わずか7分の短編1本のために最大10,000枚ものセル画を1枚ずつ手作業でトレースしていました。</string>
     <string name="trivia_default">家庭用テレビが普及する以前、「%1$s」（%2$s）のような劇場用短編アニメは、大映画館でニュース映画とともに上映されていました。</string>
 
@@ -422,7 +422,7 @@
     <string name="playlist_icon_label">テーマアイコン</string>
     <string name="playlist_create_confirm">プレイリストを作成</string>
     <string name="playlists_empty_title">自分だけの番組表を作ろう</string>
-    <string name="playlists_empty_subtitle">土曜の朝やおやすみ用など、お気に入りの名作短編を自由にまとめられます。データは端末内に100%ローカル保存されます。</string>
+    <string name="playlists_empty_subtitle" formatted="false">土曜の朝やおやすみ用など、お気に入りの名作短編を自由にまとめられます。データは端末内に100%ローカル保存されます。</string>
     <string name="add_to_playlist_action">リストに追加</string>
     <string name="add_to_playlist_title">プレイリストに追加</string>
     <string name="add_to_playlist_new_quick">+ 新しいリストを作成して追加</string>

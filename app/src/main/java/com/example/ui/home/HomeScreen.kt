@@ -1913,13 +1913,17 @@ fun HeroBillboard(
     }
 
     // Auto-cycle hero if idle (pauses if TV user is actively inspecting secondary hero buttons)
-    LaunchedEffect(cartoon.id, isSecondaryActionFocused) {
+    val latestFeaturedOptions by androidx.compose.runtime.rememberUpdatedState(featuredOptions)
+    LaunchedEffect(cartoon.id, isSecondaryActionFocused, featuredOptions.size > 1) {
         if (!isSecondaryActionFocused) {
             delay(9500)
-            val currentIndex = featuredOptions.indexOfFirst { it.id == cartoon.id }
-            if (currentIndex != -1 && featuredOptions.isNotEmpty()) {
-                val nextIndex = (currentIndex + 1) % featuredOptions.size
-                onSelectHero(featuredOptions[nextIndex])
+            val options = latestFeaturedOptions
+            if (options.size > 1) {
+                val currentIndex = options.indexOfFirst { it.id == cartoon.id }
+                val nextIndex = if (currentIndex != -1) (currentIndex + 1) % options.size else 0
+                if (options[nextIndex].id != cartoon.id) {
+                    onSelectHero(options[nextIndex])
+                }
             }
         }
     }
@@ -3100,8 +3104,19 @@ fun SearchView(
         }
     }
 
+    var tvFieldHadFocus by remember(isTvKeyboardActive) { mutableStateOf(false) }
+
     LaunchedEffect(isTvKeyboardActive) {
         if (isTvKeyboardActive) {
+            delay(80)
+            try {
+                tvTextFieldFocusRequester.requestFocus()
+            } catch (_: Exception) {}
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        if (!isWideScreen && searchQuery.isNotBlank()) {
             delay(80)
             try {
                 tvTextFieldFocusRequester.requestFocus()
@@ -3232,10 +3247,14 @@ fun SearchView(
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .then(if (isWideScreen) Modifier.focusRequester(tvTextFieldFocusRequester) else Modifier)
-                    .onFocusChanged {
-                        if (isWideScreen && !it.isFocused) {
-                            isTvKeyboardActive = false
+                    .focusRequester(tvTextFieldFocusRequester)
+                    .onFocusChanged { state ->
+                        if (isWideScreen) {
+                            if (state.hasFocus) {
+                                tvFieldHadFocus = true
+                            } else if (tvFieldHadFocus) {
+                                isTvKeyboardActive = false
+                            }
                         }
                     }
                     .testTag("search_text_field")
@@ -3426,7 +3445,14 @@ fun SearchView(
                 }
                 items(decadeOptions) { decade ->
                     val selected = searchDecadeFilter == decade
-                    val label = if (decade == "ALL") stringResource(R.string.decade_all) else decade
+                    val label = when (decade) {
+                        "ALL" -> stringResource(R.string.decade_all)
+                        "1920s" -> stringResource(R.string.decade_1920s)
+                        "1930s" -> stringResource(R.string.decade_1930s)
+                        "1940s" -> stringResource(R.string.decade_1940s)
+                        "1950s" -> stringResource(R.string.decade_1950s)
+                        else -> decade
+                    }
                     var chipFocused by remember { mutableStateOf(false) }
                     Surface(
                         color = when {
@@ -3591,17 +3617,23 @@ fun SearchView(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = stringResource(R.string.no_cartoons_found, searchQuery),
+                    text = if (searchQuery.isNotBlank()) {
+                        stringResource(R.string.no_cartoons_found, searchQuery)
+                    } else {
+                        stringResource(R.string.search_empty_pd_hint)
+                    },
                     color = Color.White.copy(alpha = 0.85f),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold
                 )
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = stringResource(R.string.search_empty_pd_hint),
-                    color = Color.White.copy(alpha = 0.6f),
-                    fontSize = 12.sp
-                )
+                if (searchQuery.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = stringResource(R.string.search_empty_pd_hint),
+                        color = Color.White.copy(alpha = 0.6f),
+                        fontSize = 12.sp
+                    )
+                }
             }
         } else if (displayedResults.isEmpty()) {
             Column(

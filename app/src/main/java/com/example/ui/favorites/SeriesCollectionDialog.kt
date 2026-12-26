@@ -108,6 +108,10 @@ fun SeriesCollectionDialog(
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
+                .clickable(
+                    indication = null,
+                    interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                ) { onDismiss() }
                 .padding(16.dp),
             contentAlignment = Alignment.Center
         ) {
@@ -134,6 +138,10 @@ fun SeriesCollectionDialog(
                     .widthIn(max = if (isWide) 680.dp else 520.dp)
                     .fillMaxWidth(if (isWide) 0.90f else 0.95f)
                     .heightIn(max = (maxHeight * 0.92f).coerceAtMost(680.dp))
+                    .clickable(
+                        indication = null,
+                        interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                    ) {}
                     .testTag("series_collection_dialog")
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {

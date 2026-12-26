@@ -11,6 +11,9 @@ interface DownloadedCartoonDao {
     @Query("SELECT * FROM downloaded_cartoons ORDER BY downloadedAt DESC")
     fun getAllDownloads(): Flow<List<DownloadedCartoonEntity>>
 
+    @Query("SELECT * FROM downloaded_cartoons ORDER BY downloadedAt DESC")
+    suspend fun getAllDownloadsOnce(): List<DownloadedCartoonEntity>
+
     @Query("SELECT * FROM downloaded_cartoons WHERE status = 'COMPLETED' ORDER BY downloadedAt DESC")
     fun getCompletedDownloads(): Flow<List<DownloadedCartoonEntity>>
 

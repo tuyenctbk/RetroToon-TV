@@ -49,23 +49,35 @@ object LiveTvChannelEngine {
         val cleaned = runtime.trim().lowercase()
         if (cleaned.isEmpty()) return DEFAULT_SHORT_DURATION_MS
 
-        // Format "MM:SS" or "HH:MM:SS"
-        if (cleaned.contains(":")) {
-            val parts = cleaned.split(":").mapNotNull { it.filter(Char::isDigit).toLongOrNull() }
-            return when (parts.size) {
-                2 -> ((parts[0] * 60L) + parts[1]).coerceAtLeast(60L) * 1000L
-                3 -> ((parts[0] * 3600L) + (parts[1] * 60L) + parts[2]).coerceAtLeast(60L) * 1000L
-                else -> DEFAULT_SHORT_DURATION_MS
+        // Match first "MM:SS" or "HH:MM:SS" token, ignoring optional fractional seconds (e.g. "00:08:23.45")
+        val clockMatch = Regex("""(\d+):(\d{1,2})(?::(\d{1,2}))?(?:\.\d+)?""").find(cleaned)
+        if (clockMatch != null) {
+            val g1 = clockMatch.groupValues[1].toLongOrNull() ?: 0L
+            val g2 = clockMatch.groupValues[2].toLongOrNull() ?: 0L
+            val g3 = clockMatch.groupValues[3].takeIf { it.isNotEmpty() }?.toLongOrNull()
+            val totalSeconds = if (g3 != null) (g1 * 3600L) + (g2 * 60L) + g3 else (g1 * 60L) + g2
+            return (totalSeconds * 1000L).coerceIn(60_000L, 10_800_000L)
+        }
+
+        // Match hours/minutes like "1h 15m" or "7.5 min"
+        val hourMinMatch = Regex("""(?:(\d+)\s*h(?:ours?|rs?)?)\s*(?:(\d+(?:\.\d+)?)\s*m(?:in(?:utes?)?)?)?""").find(cleaned)
+        if (hourMinMatch != null) {
+            val hours = hourMinMatch.groupValues[1].toDoubleOrNull() ?: 0.0
+            val mins = hourMinMatch.groupValues[2].toDoubleOrNull() ?: 0.0
+            val ms = ((hours * 60.0) + mins) * 60_000.0
+            return ms.toLong().coerceIn(60_000L, 10_800_000L)
+        }
+
+        val minMatch = Regex("""(\d+(?:\.\d+)?)\s*m(?:in(?:utes?)?)?""").find(cleaned)
+            ?: Regex("""^(\d+(?:\.\d+)?)$""").find(cleaned)
+        if (minMatch != null) {
+            val minutes = minMatch.groupValues[1].toDoubleOrNull() ?: 0.0
+            if (minutes > 0.0) {
+                return (minutes * 60_000.0).toLong().coerceIn(60_000L, 10_800_000L)
             }
         }
 
-        // Format "8m" or "12 min"
-        val minutes = cleaned.filter(Char::isDigit).toLongOrNull()
-        return if (minutes != null && minutes in 1L..180L) {
-            minutes * 60L * 1000L
-        } else {
-            DEFAULT_SHORT_DURATION_MS
-        }
+        return DEFAULT_SHORT_DURATION_MS
     }
 
     fun buildChannels(

@@ -316,12 +316,28 @@ class UserPreferencesManager(context: Context) {
     fun setParentalPin(pin: String) {
         val clean = pin.trim()
         require(clean.length == 4 && clean.all { it.isDigit() }) { "PIN must be 4 digits" }
-        prefs.edit().putString(KEY_KIDS_PIN_HASH, hashPin(clean)).apply()
+        prefs.edit().putString(KEY_KIDS_PIN_HASH, hashPinPbkdf2(clean)).apply()
     }
 
     fun verifyParentalPin(pin: String): Boolean {
         val storedHash = prefs.getString(KEY_KIDS_PIN_HASH, null) ?: return false
-        return storedHash == hashPin(pin.trim())
+        val clean = pin.trim()
+        if (storedHash.startsWith(PBKDF2_PREFIX)) {
+            val parts = storedHash.split(":")
+            if (parts.size != 3) return false
+            val salt = hexToBytes(parts[1]) ?: return false
+            val expected = hexToBytes(parts[2]) ?: return false
+            val actual = pbkdf2Bytes(clean, salt)
+            return MessageDigest.isEqual(expected, actual)
+        }
+        // Legacy SHA-256 verification with automatic upgrade on match
+        val legacyExpected = storedHash.toByteArray(Charsets.UTF_8)
+        val legacyActual = hashPin(clean).toByteArray(Charsets.UTF_8)
+        val matched = MessageDigest.isEqual(legacyExpected, legacyActual)
+        if (matched) {
+            prefs.edit().putString(KEY_KIDS_PIN_HASH, hashPinPbkdf2(clean)).apply()
+        }
+        return matched
     }
 
     fun setDailyWatchLimitMinutes(minutes: Int) {
@@ -338,8 +354,15 @@ class UserPreferencesManager(context: Context) {
 
     fun grantBonusMinutes(minutes: Int = 15, nowMs: Long = System.currentTimeMillis()): KidsSafeSettings {
         ensureCurrentDayStats(nowMs)
-        val current = prefs.getInt(KEY_KIDS_BONUS_MINUTES, 0)
-        prefs.edit().putInt(KEY_KIDS_BONUS_MINUTES, current + minutes.coerceAtLeast(0)).apply()
+        val state = loadKidsSafeSettings(nowMs)
+        val requested = minutes.coerceAtLeast(0)
+        val overshootMin = if (state.effectiveLimitMs > 0L && state.dailyWatchedMs > state.effectiveLimitMs) {
+            kotlin.math.ceil((state.dailyWatchedMs - state.effectiveLimitMs) / 60_000.0).toInt()
+        } else {
+            0
+        }
+        val currentBonus = prefs.getInt(KEY_KIDS_BONUS_MINUTES, 0)
+        prefs.edit().putInt(KEY_KIDS_BONUS_MINUTES, currentBonus + overshootMin + requested).apply()
         return loadKidsSafeSettings(nowMs)
     }
 
@@ -378,11 +401,46 @@ class UserPreferencesManager(context: Context) {
         private const val KEY_KIDS_BONUS_MINUTES = "kids_safe_bonus_minutes"
         private const val KEY_KIDS_DATE_KEY = "kids_safe_date_key"
         private const val PIN_SALT = "retrotoon_tv_family_pin_v1:"
+        private const val PBKDF2_PREFIX = "pbkdf2_v2:"
+        private const val PBKDF2_ITERATIONS = 120_000
+        private const val PBKDF2_KEY_BITS = 256
+
+        private fun hashPinPbkdf2(pin: String): String {
+            val salt = ByteArray(16)
+            java.security.SecureRandom().nextBytes(salt)
+            val hash = pbkdf2Bytes(pin, salt)
+            return "$PBKDF2_PREFIX${bytesToHex(salt)}:${bytesToHex(hash)}"
+        }
+
+        private fun pbkdf2Bytes(pin: String, salt: ByteArray): ByteArray {
+            val spec = javax.crypto.spec.PBEKeySpec(
+                pin.toCharArray(),
+                salt,
+                PBKDF2_ITERATIONS,
+                PBKDF2_KEY_BITS
+            )
+            val factory = javax.crypto.SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+            return factory.generateSecret(spec).encoded
+        }
+
+        private fun bytesToHex(bytes: ByteArray): String =
+            bytes.joinToString("") { "%02x".format(Locale.US, it) }
+
+        private fun hexToBytes(hex: String): ByteArray? {
+            if (hex.length % 2 != 0) return null
+            return try {
+                ByteArray(hex.length / 2) { i ->
+                    hex.substring(i * 2, i * 2 + 2).toInt(16).toByte()
+                }
+            } catch (_: NumberFormatException) {
+                null
+            }
+        }
 
         internal fun hashPin(pin: String): String {
             val digest = MessageDigest.getInstance("SHA-256")
             val bytes = digest.digest((PIN_SALT + pin).toByteArray(Charsets.UTF_8))
-            return bytes.joinToString("") { "%02x".format(it) }
+            return bytesToHex(bytes)
         }
     }
 }

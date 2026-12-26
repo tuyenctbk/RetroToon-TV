@@ -34,15 +34,20 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import kotlinx.coroutines.delay
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -74,6 +79,23 @@ fun LiveMiniGuideOverlay(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val closeFocusRequester = remember { FocusRequester() }
+    var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
+
+    LaunchedEffect(visible) {
+        if (visible) {
+            nowMs = System.currentTimeMillis()
+            delay(80)
+            try {
+                closeFocusRequester.requestFocus()
+            } catch (_: Exception) {}
+            while (true) {
+                delay(5_000L)
+                nowMs = System.currentTimeMillis()
+            }
+        }
+    }
+
     AnimatedVisibility(
         visible = visible,
         enter = fadeIn(tween(180)),
@@ -116,7 +138,9 @@ fun LiveMiniGuideOverlay(
                     }
                     IconButton(
                         onClick = onDismiss,
-                        modifier = Modifier.testTag("player_live_mini_guide_close")
+                        modifier = Modifier
+                            .focusRequester(closeFocusRequester)
+                            .testTag("player_live_mini_guide_close")
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,
@@ -139,7 +163,7 @@ fun LiveMiniGuideOverlay(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     items(channels, key = { it.id }) { channel ->
-                        val program = remember(channel) { LiveTvChannelEngine.getCurrentProgram(channel) }
+                        val program = remember(channel, nowMs) { LiveTvChannelEngine.getCurrentProgram(channel, nowMs) }
                         val isActive = channel.id == activeChannelId
                         val accent = Color(channel.accentHex)
                         var focused by remember { mutableStateOf(false) }

@@ -22,6 +22,7 @@ import com.example.data.model.CartoonItem
 import com.example.data.model.CartoonSeries
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -138,6 +139,8 @@ class CartoonRepository(
 
     // Guards optimistic watchlist toggles against stale in-flight Room Flow emissions
     private val watchlistMutex = Mutex()
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val watchlistWriteDispatcher = Dispatchers.IO.limitedParallelism(1)
     private val pendingWatchlistWrites = AtomicInteger(0)
 
     init {
@@ -215,7 +218,7 @@ class CartoonRepository(
         _watchlist.value = current
         prefs.edit().putStringSet("favorites_set", current).apply()
 
-        repositoryScope.launch {
+        repositoryScope.launch(watchlistWriteDispatcher) {
             try {
                 watchlistMutex.withLock {
                     if (willRemove) {
@@ -314,9 +317,7 @@ class CartoonRepository(
         if (targetIdx !in items.indices) return
         val moved = items.removeAt(idx)
         items.add(targetIdx, moved)
-        items.forEachIndexed { index, entity ->
-            customPlaylistDao.updateItemPosition(playlistId, entity.cartoonId, index)
-        }
+        customPlaylistDao.reorderPlaylistItems(playlistId, items.map { it.cartoonId })
     }
 
     suspend fun clearAllPlaylists() {
@@ -445,10 +446,30 @@ class CartoonRepository(
 
     suspend fun clearRecentlyWatched() {
         recentlyWatchedDao.clearAllRecent()
+        _watchProgress.value = emptyMap()
+        _watchDuration.value = emptyMap()
+        prefs.edit()
+            .remove("watch_progress_json")
+            .remove("watch_duration_json")
+            .apply()
     }
 
     suspend fun removeRecentlyWatched(id: String) {
         recentlyWatchedDao.deleteRecent(id)
+        val progMap = _watchProgress.value.toMutableMap().apply { remove(id) }
+        val durMap = _watchDuration.value.toMutableMap().apply { remove(id) }
+        _watchProgress.value = progMap
+        _watchDuration.value = durMap
+        try {
+            val progObj = JSONObject()
+            progMap.forEach { (k, v) -> progObj.put(k, v) }
+            val durObj = JSONObject()
+            durMap.forEach { (k, v) -> durObj.put(k, v) }
+            prefs.edit()
+                .putString("watch_progress_json", progObj.toString())
+                .putString("watch_duration_json", durObj.toString())
+                .apply()
+        } catch (_: Exception) {}
     }
 
     suspend fun resolveStreamUrl(item: CartoonItem): String {
@@ -460,6 +481,20 @@ class CartoonRepository(
         return URLEncoder.encode(fileName, "UTF-8")
             .replace("+", "%20")
             .replace("%2F", "/")
+    }
+
+    private fun isLocalUri(url: String?): Boolean {
+        if (url.isNullOrBlank()) return false
+        return url.startsWith("file://", ignoreCase = true) ||
+            url.startsWith("content://", ignoreCase = true)
+    }
+
+    private fun isValidLocalFileUri(url: String): Boolean {
+        if (url.startsWith("content://", ignoreCase = true)) return true
+        if (!url.startsWith("file://", ignoreCase = true)) return false
+        val path = Uri.parse(url).path ?: return false
+        val file = File(path)
+        return file.exists() && file.length() > 0L
     }
 
     /**
@@ -476,20 +511,28 @@ class CartoonRepository(
             }
         }
 
-        if (!item.videoStreamUrl.isNullOrBlank() &&
-            (item.videoStreamUrl.startsWith("file://") || item.videoStreamUrl.startsWith("content://"))
-        ) {
-            if (preferOffline) {
-                candidates.add(item.videoStreamUrl)
-                return candidates
+        if (preferOffline && !item.videoStreamUrl.isNullOrBlank() && isValidLocalFileUri(item.videoStreamUrl)) {
+            candidates.add(item.videoStreamUrl)
+            return candidates
+        }
+
+        val remoteFiles = apiClient.resolveMp4Files(item.id)
+        val verifiedRemoteUrls = remoteFiles.map { f ->
+            "https://archive.org/download/${item.id}/${encodeArchivePath(f)}"
+        }
+
+        for (u in verifiedRemoteUrls) {
+            if (!candidates.contains(u)) {
+                candidates.add(u)
             }
         }
 
-        streamUrlCache[item.id]?.takeIf { it.isNotBlank() && !it.contains(" ") }?.let { cached ->
-            candidates.add(cached)
+        val cachedUrl = streamUrlCache[item.id]?.takeIf { it.isNotBlank() && !it.contains(" ") && !isLocalUri(it) }
+        if (cachedUrl != null && !candidates.contains(cachedUrl)) {
+            candidates.add(cachedUrl)
         }
         if (!item.videoStreamUrl.isNullOrBlank() &&
-            !item.videoStreamUrl.startsWith("file://") &&
+            !isLocalUri(item.videoStreamUrl) &&
             !candidates.contains(item.videoStreamUrl)
         ) {
             candidates.add(item.videoStreamUrl)
@@ -500,19 +543,10 @@ class CartoonRepository(
                 candidates.add(mp4Url)
             }
         }
-        val remoteFiles = apiClient.resolveMp4Files(item.id)
-        for (f in remoteFiles) {
-            val u = "https://archive.org/download/${item.id}/${encodeArchivePath(f)}"
-            if (!candidates.contains(u)) {
-                candidates.add(u)
-            }
-        }
-        if (candidates.isEmpty()) {
-            candidates.add("https://archive.org/download/${item.id}/${encodeArchivePath("${item.id}_512kb.mp4")}")
-            candidates.add("https://archive.org/download/${item.id}/${encodeArchivePath("${item.id}.mp4")}")
-        }
-        if (candidates.isNotEmpty() && !candidates.first().startsWith("file://")) {
-            streamUrlCache[item.id] = candidates.first()
+
+        val verifiedToCache = verifiedRemoteUrls.firstOrNull()
+        if (verifiedToCache != null) {
+            streamUrlCache[item.id] = verifiedToCache
             if (streamUrlCache.size > 60) {
                 streamUrlCache.keys.take(streamUrlCache.size - 60).forEach { streamUrlCache.remove(it) }
             }
@@ -521,6 +555,11 @@ class CartoonRepository(
                 streamUrlCache.forEach { (k, v) -> cacheObj.put(k, v) }
                 prefs.edit().putString("stream_url_cache_json", cacheObj.toString()).apply()
             } catch (_: Exception) {}
+        }
+
+        if (candidates.isEmpty()) {
+            candidates.add("https://archive.org/download/${item.id}/${encodeArchivePath("${item.id}_512kb.mp4")}")
+            candidates.add("https://archive.org/download/${item.id}/${encodeArchivePath("${item.id}.mp4")}")
         }
         return candidates
     }
@@ -627,6 +666,8 @@ class CartoonRepository(
 
     fun clearCatalogCache() {
         catalogCachePrefs.edit().clear().apply()
+        streamUrlCache.clear()
+        prefs.edit().remove("stream_url_cache_json").apply()
     }
 
     fun enrichWithUserData(items: List<CartoonItem>): List<CartoonItem> {

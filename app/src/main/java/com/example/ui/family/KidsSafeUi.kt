@@ -4,7 +4,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,8 +15,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Backspace
 import androidx.compose.material.icons.filled.Bedtime
@@ -36,6 +37,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,8 +45,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import kotlinx.coroutines.delay
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -134,6 +139,13 @@ fun ParentalPinDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
+        val firstDigitFocusRequester = remember { FocusRequester() }
+        LaunchedEffect(purpose) {
+            delay(100)
+            try {
+                firstDigitFocusRequester.requestFocus()
+            } catch (_: Exception) {}
+        }
         Surface(
             modifier = Modifier
                 .padding(horizontal = 24.dp, vertical = 16.dp)
@@ -147,6 +159,7 @@ fun ParentalPinDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
                     .padding(20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -282,6 +295,10 @@ fun ParentalPinDialog(
                                         onClick = { appendDigit(key) },
                                         modifier = Modifier
                                             .weight(1f)
+                                            .then(
+                                                if (key == "1") Modifier.focusRequester(firstDigitFocusRequester)
+                                                else Modifier
+                                            )
                                             .testTag("pin_key_$key")
                                     )
                                 }
@@ -304,8 +321,8 @@ private fun KeypadDigitButton(
     Surface(
         modifier = modifier
             .height(54.dp)
+            .clip(RoundedCornerShape(14.dp))
             .onFocusChanged { focused = it.isFocused }
-            .focusable()
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(14.dp),
         color = if (focused) GoldAccent.copy(alpha = 0.25f) else RetroBg,
@@ -335,8 +352,8 @@ private fun KeypadActionButton(
     Surface(
         modifier = modifier
             .height(54.dp)
+            .clip(RoundedCornerShape(14.dp))
             .onFocusChanged { focused = it.isFocused }
-            .focusable()
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(14.dp),
         color = if (focused) RetroTeal.copy(alpha = 0.25f) else RetroBg.copy(alpha = 0.7f),
@@ -365,8 +382,8 @@ private fun KeypadIconButton(
     Surface(
         modifier = modifier
             .height(54.dp)
+            .clip(RoundedCornerShape(14.dp))
             .onFocusChanged { focused = it.isFocused }
-            .focusable()
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(14.dp),
         color = if (focused) RetroRed.copy(alpha = 0.22f) else RetroBg.copy(alpha = 0.7f),
@@ -410,6 +427,7 @@ fun BedtimeLockDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
                     .padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -531,8 +549,8 @@ fun KidsModeHeaderBadge(
     Surface(
         modifier = modifier
             .height(48.dp)
+            .clip(RoundedCornerShape(24.dp))
             .onFocusChanged { focused = it.isFocused }
-            .focusable()
             .clickable(onClick = onClick)
             .testTag("kids_mode_header_badge"),
         shape = RoundedCornerShape(24.dp),

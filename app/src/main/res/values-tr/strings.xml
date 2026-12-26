@@ -46,7 +46,7 @@
     <string name="support">Destek</string>
     <string name="support_title">RetroToon\'u Destekle</string>
     <string name="support_banner_title">Klasik Çizgi Filmleri Sevdiniz mi?</string>
-    <string name="support_banner_subtitle">RetroToon\'u %100 reklamsız tutmaya ve nadir arşivleri korumaya yardımcı olun.</string>
+    <string name="support_banner_subtitle" formatted="false">RetroToon\'u %100 reklamsız tutmaya ve nadir arşivleri korumaya yardımcı olun.</string>
     <string name="recently_watched">Son İzlenenler</string>
     <string name="continue_watching">İzlemeye Devam Et</string>
     <string name="clear_history">Geçmişi Temizle</string>
@@ -111,15 +111,15 @@
     <string name="consulting_archives">Film arşivleri inceleniyor...</string>
     <string name="update_byok_key">Kişisel Gemini Anahtarını Güncelle (BYOK)</string>
     <string name="use_byok_key">Kendi Gemini Anahtarınızı Kullanın (İsteğe bağlı)</string>
-    <string name="byok_disclaimer">İsteğe bağlı: Kendi kotanızla canlı bulut soru-cevap için Google AI Studio Gemini API anahtarınızı girin. %100 ücretsiz cihaz içi tarihçi için boş bırakın.</string>
+    <string name="byok_disclaimer" formatted="false">İsteğe bağlı: Kendi kotanızla canlı bulut soru-cevap için Google AI Studio Gemini API anahtarınızı girin. %100 ücretsiz cihaz içi tarihçi için boş bırakın.</string>
     <string name="byok_hint">AIzaSy... (cihazınızda yerel olarak saklanır)</string>
     <string name="save">Kaydet</string>
     <string name="copy_link">Bağlantıyı Kopyala</string>
     <string name="support_indie_preservation">Bağımsız Korumayı Destekle</string>
-    <string name="donation_header_subtitle">%100 Ücretsiz • Reklamsız • Kamu Malı</string>
+    <string name="donation_header_subtitle" formatted="false">%100 Ücretsiz • Reklamsız • Kamu Malı</string>
     <string name="active_supporter_status">★ Aktif Destekçi Durumu</string>
     <string name="thank_you_support">Klasik animasyon restorasyonunu desteklediğiniz için teşekkürler!</string>
-    <string name="donation_body_text">Gönüllü katkılar RetroToon TV\'yi %100 reklamsız tutar ve nadir Fleischer ve Van Beuren çizgi filmlerini dijitalleştirmeye yardımcı olur.</string>
+    <string name="donation_body_text" formatted="false">Gönüllü katkılar RetroToon TV\'yi %100 reklamsız tutar ve nadir Fleischer ve Van Beuren çizgi filmlerini dijitalleştirmeye yardımcı olur.</string>
     <string name="choose_tip_amount">Destek Tutarı Seçin</string>
     <string name="buy_coffee_kofi">Ko-fi\'de Bana Kahve Al</string>
     <string name="kofi_description">Bağımsız açık kaynak uygulamalar için esnek destek kutusu. Herhangi bir tutarla film dijitalleştirmeyi destekleyin.</string>
@@ -209,7 +209,7 @@
     <string name="live_ch4_tagline">Betty Boop, Felix the Cat ve 1930\'lar</string>
     <string name="home_live_banner_title">24/7 Canlı TV Çizgi Film Kanalları</string>
     <string name="home_live_banner_subtitle">%1$d kesintisiz klasik kanal yayında • TV Rehberi için dokunun</string>
-    <string name="search_pd_vault_title">%100 Ücretsiz ve Yasal Kamu Malı Arşivi</string>
+    <string name="search_pd_vault_title" formatted="false">%100 Ücretsiz ve Yasal Kamu Malı Arşivi</string>
     <string name="search_pd_vault_body">\"%1$s\" telif hakkıyla korunan bir seridir ve burada yayınlanamaz. Bunun yerine şu klasikleri deneyin:</string>
     <string name="search_empty_pd_hint">Superman, Popeye, Looney Tunes, Casper, Stone Age veya Colonel Bleep gibi klasikleri deneyin.</string>
     <string name="nav_favorites">Favoriler</string>
@@ -306,7 +306,7 @@
     <string name="trivia_bleep">\'Colonel Bleep\' (1957), televizyon için renkli üretilen ilk çizgi film serisidir.</string>
     <string name="trivia_woody">Mel Blanc 1941\'e kadar Woody Woodpecker\'ın ünlü kahkahasını seslendirdi.</string>
     <string name="trivia_felix">1928\'de Felix the Cat heykeli RCA\'nın deneysel TV vericisinde yayınlanan ilk görüntü oldu!</string>
-    <string name="trivia_keaton">Buster Keaton tüm riskli sahneleri kesme olmadan kendisi gerçekleştirdi.</string>
+    <string name="trivia_keaton" formatted="false">Buster Keaton tüm riskli sahneleri kesme olmadan kendisi gerçekleştirdi.</string>
     <string name="trivia_pre1935">1930\'ların başında 7 dakikalık bir film için 10.000\'e kadar kare elle çiziliyordu.</string>
     <string name="trivia_default">Ev televizyonları yaygınlaşmadan önce \'%1$s\' (%2$s) gibi kısa filmler sinemalarda gösterilirdi.</string>
     <string name="nav_downloads">İndirilenler</string>
@@ -405,7 +405,7 @@
     <string name="playlist_icon_label">Liste Teması</string>
     <string name="playlist_create_confirm">Liste Oluştur</string>
     <string name="playlists_empty_title">Kendi Çizgi Film Listelerinizi Oluşturun</string>
-    <string name="playlists_empty_subtitle">Klasikleri özel listelere ayırın — cihazınızda %100 yerel saklanır.</string>
+    <string name="playlists_empty_subtitle" formatted="false">Klasikleri özel listelere ayırın — cihazınızda %100 yerel saklanır.</string>
     <string name="add_to_playlist_action">Listeye Ekle</string>
     <string name="add_to_playlist_title">Listeye Ekle</string>
     <string name="add_to_playlist_new_quick">+ Yeni Liste Oluştur ve Ekle</string>

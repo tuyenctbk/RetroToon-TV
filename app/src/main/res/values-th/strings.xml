@@ -46,7 +46,7 @@
     <string name="support">สนับสนุน</string>
     <string name="support_title">สนับสนุน RetroToon</string>
     <string name="support_banner_title">ชื่นชอบการ์ตูนคลาสสิกไหม?</string>
-    <string name="support_banner_subtitle">ช่วยให้ RetroToon ไม่มีโฆษณา 100% และสนับสนุนการอนุรักษ์ฟิล์มหายาก</string>
+    <string name="support_banner_subtitle" formatted="false">ช่วยให้ RetroToon ไม่มีโฆษณา 100% และสนับสนุนการอนุรักษ์ฟิล์มหายาก</string>
     <string name="recently_watched">ดูล่าสุด</string>
     <string name="continue_watching">ดูต่อ</string>
     <string name="clear_history">ล้างประวัติ</string>
@@ -111,15 +111,15 @@
     <string name="consulting_archives">กำลังตรวจสอบคลังฟิล์ม...</string>
     <string name="update_byok_key">อัปเดตคีย์ Gemini ส่วนตัว (BYOK)</string>
     <string name="use_byok_key">ใช้คีย์ Gemini ของคุณเอง (ไม่บังคับ)</string>
-    <string name="byok_disclaimer">ไม่บังคับ: ป้อนคีย์ Google AI Studio Gemini API ของคุณเพื่อถาม-ตอบผ่านคลาวด์ หรือเว้นว่างเพื่อใช้ระบบในเครื่องฟรี 100%</string>
+    <string name="byok_disclaimer" formatted="false">ไม่บังคับ: ป้อนคีย์ Google AI Studio Gemini API ของคุณเพื่อถาม-ตอบผ่านคลาวด์ หรือเว้นว่างเพื่อใช้ระบบในเครื่องฟรี 100%</string>
     <string name="byok_hint">AIzaSy... (เก็บไว้ในเครื่องของคุณเท่านั้น)</string>
     <string name="save">บันทึก</string>
     <string name="copy_link">คัดลอกลิงก์</string>
     <string name="support_indie_preservation">สนับสนุนการอนุรักษ์อิสระ</string>
-    <string name="donation_header_subtitle">ฟรี 100% • ไม่มีโฆษณา • สาธารณสมบัติ</string>
+    <string name="donation_header_subtitle" formatted="false">ฟรี 100% • ไม่มีโฆษณา • สาธารณสมบัติ</string>
     <string name="active_supporter_status">★ สถานะผู้สนับสนุนใช้งานอยู่</string>
     <string name="thank_you_support">ขอบคุณที่สนับสนุนการบูรณะแอนิเมชันคลาสสิก!</string>
-    <string name="donation_body_text">การสนับสนุนโดยสมัครใจช่วยให้ RetroToon TV ไม่มีโฆษณา 100% และช่วยแปลงฟิล์ม Fleischer &amp; Van Beuren หายากเป็นดิจิทัล</string>
+    <string name="donation_body_text" formatted="false">การสนับสนุนโดยสมัครใจช่วยให้ RetroToon TV ไม่มีโฆษณา 100% และช่วยแปลงฟิล์ม Fleischer &amp; Van Beuren หายากเป็นดิจิทัล</string>
     <string name="choose_tip_amount">เลือกจำนวนเงินสนับสนุน</string>
     <string name="buy_coffee_kofi">เลี้ยงกาแฟบน Ko-fi</string>
     <string name="kofi_description">กล่องทิปยืดหยุ่นสำหรับแอปโอเพนซอร์สอิสระ สนับสนุนการแปลงฟิล์มได้ทุกจำนวน</string>
@@ -209,7 +209,7 @@
     <string name="live_ch4_tagline">Betty Boop, Felix the Cat และต้นยุค 1930</string>
     <string name="home_live_banner_title">ช่องการ์ตูนทีวีสด 24/7</string>
     <string name="home_live_banner_subtitle">%1$d ช่องคลาสสิกกำลังออกอากาศ • แตะเพื่อดูผังรายการ</string>
-    <string name="search_pd_vault_title">คลังสาธารณสมบัติฟรีและถูกกฎหมาย 100%</string>
+    <string name="search_pd_vault_title" formatted="false">คลังสาธารณสมบัติฟรีและถูกกฎหมาย 100%</string>
     <string name="search_pd_vault_body">\"%1$s\" เป็นแฟรนไชส์ที่มีลิขสิทธิ์ จึงไม่สามารถสตรีมที่นี่ได้ ลองดูคลาสสิกเหล่านี้แทน:</string>
     <string name="search_empty_pd_hint">ลองค้นหา Superman, Popeye, Looney Tunes, Casper, Stone Age หรือ Colonel Bleep</string>
     <string name="nav_favorites">รายการโปรด</string>
@@ -306,7 +306,7 @@
     <string name="trivia_bleep">\'Colonel Bleep\' (1957) เป็นการ์ตูนซีรีส์สีเรื่องแรกที่สร้างเพื่อทีวีโดยเฉพาะ</string>
     <string name="trivia_woody">Mel Blanc เคยเป็นผู้ให้เสียงหัวเราะของ Woody Woodpecker ก่อนปี 1941</string>
     <string name="trivia_felix">ในปี 1928 รูปปั้น Felix the Cat เป็นภาพแรกที่ออกอากาศผ่านทีวีทดลองของ RCA!</string>
-    <string name="trivia_keaton">Buster Keaton แสดงฉากผาดโผนเองทุกฉากโดยไม่ตัดต่อ</string>
+    <string name="trivia_keaton" formatted="false">Buster Keaton แสดงฉากผาดโผนเองทุกฉากโดยไม่ตัดต่อ</string>
     <string name="trivia_pre1935">ศิลปินยุค 1930 วาดเฟรมด้วยมือมากถึง 10,000 แผ่นสำหรับหนัง 7 นาทีหนึ่งเรื่อง</string>
     <string name="trivia_default">ก่อนทีวีในบ้านจะแพร่หลาย หนังสั้นอย่าง \'%1$s\' (%2$s) ฉายควบข่าวในโรงภาพยนตร์</string>
     <string name="nav_downloads">ดาวน์โหลด</string>
@@ -405,7 +405,7 @@
     <string name="playlist_icon_label">ธีม</string>
     <string name="playlist_create_confirm">สร้างเพลย์ลิสต์</string>
     <string name="playlists_empty_title">จัดรายการการ์ตูนในแบบคุณ</string>
-    <string name="playlists_empty_subtitle">รวมตอนโปรดไว้ในเพลย์ลิสต์ เช่น เช้าวันเสาร์ หรือ ก่อนนอน เก็บไว้ในเครื่อง 100%</string>
+    <string name="playlists_empty_subtitle" formatted="false">รวมตอนโปรดไว้ในเพลย์ลิสต์ เช่น เช้าวันเสาร์ หรือ ก่อนนอน เก็บไว้ในเครื่อง 100%</string>
     <string name="add_to_playlist_action">เพิ่มในเพลย์ลิสต์</string>
     <string name="add_to_playlist_title">เพิ่มในเพลย์ลิสต์</string>
     <string name="add_to_playlist_new_quick">+ สร้างเพลย์ลิสต์ใหม่และเพิ่ม</string>

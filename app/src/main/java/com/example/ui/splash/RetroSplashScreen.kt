@@ -156,6 +156,13 @@ fun RetroSplashScreen(
     )
 
     val enterFocusRequester = remember { FocusRequester() }
+    var hasFinished by remember { mutableStateOf(false) }
+    val finishOnce: () -> Unit = {
+        if (!hasFinished) {
+            hasFinished = true
+            onFinished()
+        }
+    }
 
     // Countdown sequence: 3 -> 2 -> 1 -> ★ -> Finish
     LaunchedEffect(Unit) {
@@ -170,7 +177,7 @@ fun RetroSplashScreen(
         delay(560)
         countdown = 0
         delay(360)
-        onFinished()
+        finishOnce()
     }
 
     BoxWithConstraints(
@@ -186,7 +193,7 @@ fun RetroSplashScreen(
                         KeyEvent.KEYCODE_MEDIA_PLAY,
                         KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
                         KeyEvent.KEYCODE_SPACE -> {
-                            onFinished()
+                            finishOnce()
                             true
                         }
                         else -> false
@@ -198,7 +205,7 @@ fun RetroSplashScreen(
                 interactionSource = remember { MutableInteractionSource() }
             ) {
                 // Tap anywhere to skip straight to catalog
-                onFinished()
+                finishOnce()
             }
             .testTag("retro_splash_screen"),
         contentAlignment = Alignment.Center
@@ -583,7 +590,7 @@ fun RetroSplashScreen(
                 label = "splash_enter_scale"
             )
             Button(
-                onClick = onFinished,
+                onClick = finishOnce,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = RetroGold,
                     contentColor = CinemaBlack

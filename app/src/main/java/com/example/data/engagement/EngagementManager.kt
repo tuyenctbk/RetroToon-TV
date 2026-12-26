@@ -42,7 +42,6 @@ class EngagementManager(private val context: Context) {
         private const val COOLDOWN_MS = 30L * 24 * 60 * 60 * 1000L
         private const val UPDATE_COOLDOWN_MS = 60L * 24 * 60 * 60 * 1000L
         private const val RATE_SNOOZE_EXTRA_MS = 15L * 24 * 60 * 60 * 1000L
-        private const val UPDATE_SNOOZE_EXTRA_MS = 30L * 24 * 60 * 60 * 1000L
         private const val MIN_SHORTS_FOR_RATE = 10
         private const val MIN_WATCHLIST_FOR_SHARE = 8
         private const val MIN_SESSIONS_FOR_UPDATE = 20
@@ -136,18 +135,16 @@ class EngagementManager(private val context: Context) {
                 }
             }
             SuggestionType.SHARE_APP -> {
-                editor.putBoolean(KEY_SHARE_DISMISSED, true)
                 if (isPositiveAction) {
+                    editor.putBoolean(KEY_SHARE_DISMISSED, true)
                     launchShareSheet()
                 }
             }
             SuggestionType.CHECK_UPDATE -> {
                 if (isPositiveAction) {
                     openPlayStore()
-                } else {
-                    // 60-day quiet period when postponed
-                    editor.putLong(KEY_LAST_PROMPT_TIME, now + UPDATE_SNOOZE_EXTRA_MS)
                 }
+                // UPDATE_COOLDOWN_MS (60 days) is already enforced relative to KEY_LAST_PROMPT_TIME
             }
         }
         editor.apply()
@@ -155,11 +152,7 @@ class EngagementManager(private val context: Context) {
 
     fun recordDismissed(type: SuggestionType? = null) {
         hasShownPromptThisSession = true
-        val editor = prefs.edit().putLong(KEY_LAST_PROMPT_TIME, System.currentTimeMillis())
-        if (type == SuggestionType.SHARE_APP) {
-            editor.putBoolean(KEY_SHARE_DISMISSED, true)
-        }
-        editor.apply()
+        prefs.edit().putLong(KEY_LAST_PROMPT_TIME, System.currentTimeMillis()).apply()
     }
 
     fun dismissForever(type: SuggestionType) {

@@ -332,7 +332,6 @@ fun DonationDialog(
                     0 -> GooglePlayTiersView(
                         tiers = donationManager.playTiers,
                         onSelectTier = { tier ->
-                            donationManager.markAsSupporter(tier.title)
                             onSupporterStatusUpdated(tier.title)
                             thankYouMessage = context.getString(R.string.supporter_thank_you_tier, tier.title)
                             Toast.makeText(context, context.getString(R.string.supporter_activated_toast), Toast.LENGTH_SHORT).show()
@@ -345,25 +344,33 @@ fun DonationDialog(
                             donationManager.openPayPal(selectedPresetAmount)
                         },
                         onCopyLink = {
-                            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                            val clip = ClipData.newPlainText(
-                                context.getString(R.string.clipboard_paypal_link),
-                                "https://paypal.me/retrotoontv/${selectedPresetAmount}USD"
-                            )
-                            cm.setPrimaryClip(clip)
-                            Toast.makeText(context, context.getString(R.string.paypal_copied_toast), Toast.LENGTH_SHORT).show()
+                            try {
+                                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                if (cm != null) {
+                                    val clip = ClipData.newPlainText(
+                                        context.getString(R.string.clipboard_paypal_link),
+                                        "https://paypal.me/retrotoontv/${selectedPresetAmount}USD"
+                                    )
+                                    cm.setPrimaryClip(clip)
+                                    Toast.makeText(context, context.getString(R.string.paypal_copied_toast), Toast.LENGTH_SHORT).show()
+                                }
+                            } catch (_: Exception) {}
                         }
                     )
                     2 -> KofiView(
                         onOpenKofi = { donationManager.openKofi() },
                         onCopyKofi = {
-                            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                            val clip = ClipData.newPlainText(
-                                context.getString(R.string.clipboard_kofi_link),
-                                "https://ko-fi.com/retrotoontv"
-                            )
-                            cm.setPrimaryClip(clip)
-                            Toast.makeText(context, context.getString(R.string.kofi_copied_toast), Toast.LENGTH_SHORT).show()
+                            try {
+                                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                if (cm != null) {
+                                    val clip = ClipData.newPlainText(
+                                        context.getString(R.string.clipboard_kofi_link),
+                                        "https://ko-fi.com/retrotoontv"
+                                    )
+                                    cm.setPrimaryClip(clip)
+                                    Toast.makeText(context, context.getString(R.string.kofi_copied_toast), Toast.LENGTH_SHORT).show()
+                                }
+                            } catch (_: Exception) {}
                         }
                     )
                 }

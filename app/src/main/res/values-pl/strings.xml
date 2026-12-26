@@ -46,7 +46,7 @@
     <string name="support">Wsparcie</string>
     <string name="support_title">Wesprzyj RetroToon</string>
     <string name="support_banner_title">Lubisz klasyczne kreskówki?</string>
-    <string name="support_banner_subtitle">Pomóż utrzymać RetroToon w 100% bez reklam i wspieraj archiwizację.</string>
+    <string name="support_banner_subtitle" formatted="false">Pomóż utrzymać RetroToon w 100% bez reklam i wspieraj archiwizację.</string>
     <string name="recently_watched">Ostatnio oglądane</string>
     <string name="continue_watching">Oglądaj dalej</string>
     <string name="clear_history">Wyczyść historię</string>
@@ -111,15 +111,15 @@
     <string name="consulting_archives">Przeszukiwanie archiwów filmowych...</string>
     <string name="update_byok_key">Zaktualizuj klucz Gemini (BYOK)</string>
     <string name="use_byok_key">Użyj własnego klucza Gemini (Opcjonalnie)</string>
-    <string name="byok_disclaimer">Opcjonalnie: wpisz własny klucz API Gemini z Google AI Studio, aby korzystać z pytań w chmurze. Zostaw puste, aby używać darmowego historyka offline.</string>
+    <string name="byok_disclaimer" formatted="false">Opcjonalnie: wpisz własny klucz API Gemini z Google AI Studio, aby korzystać z pytań w chmurze. Zostaw puste, aby używać darmowego historyka offline.</string>
     <string name="byok_hint">AIzaSy... (zapisywany lokalnie na urządzeniu)</string>
     <string name="save">Zapisz</string>
     <string name="copy_link">Kopiuj link</string>
     <string name="support_indie_preservation">Wesprzyj niezależną archiwizację</string>
-    <string name="donation_header_subtitle">100% za darmo • Bez reklam • Domena publiczna</string>
+    <string name="donation_header_subtitle" formatted="false">100% za darmo • Bez reklam • Domena publiczna</string>
     <string name="active_supporter_status">★ Aktywny status sponsora</string>
     <string name="thank_you_support">Dziękujemy za wsparcie renowacji klasycznej animacji!</string>
-    <string name="donation_body_text">Dobrowolne wpłaty utrzymują RetroToon TV bez reklam i pomagają digitalizować rzadkie filmy Fleischer i Van Beuren.</string>
+    <string name="donation_body_text" formatted="false">Dobrowolne wpłaty utrzymują RetroToon TV bez reklam i pomagają digitalizować rzadkie filmy Fleischer i Van Beuren.</string>
     <string name="choose_tip_amount">Wybierz kwotę wsparcia</string>
     <string name="buy_coffee_kofi">Postaw mi kawę na Ko-fi</string>
     <string name="kofi_description">Elastyczna skarbonka dla niezależnych projektów. Wesprzyj digitalizację filmów dowolną kwotą.</string>
@@ -209,7 +209,7 @@
     <string name="live_ch4_tagline">Betty Boop, Felix the Cat i wczesne lata 30.</string>
     <string name="home_live_banner_title">Kanały kreskówek TV na żywo 24/7</string>
     <string name="home_live_banner_subtitle">%1$d kanałów klasyków na żywo • Dotknij po program TV</string>
-    <string name="search_pd_vault_title">100% darmowe i legalne archiwum domeny publicznej</string>
+    <string name="search_pd_vault_title" formatted="false">100% darmowe i legalne archiwum domeny publicznej</string>
     <string name="search_pd_vault_body">\"%1$s\" jest objęty prawami autorskimi. Wypróbuj te klasyki z domeny publicznej:</string>
     <string name="search_empty_pd_hint">Spróbuj: Superman, Popeye, Looney Tunes, Casper, Stone Age lub Colonel Bleep.</string>
     <string name="nav_favorites">Ulubione</string>
@@ -306,7 +306,7 @@
     <string name="trivia_bleep">\'Colonel Bleep\' (1957) był pierwszym kolorowym serialem animowanym stworzonym specjalnie dla TV.</string>
     <string name="trivia_woody">Mel Blanc pierwotnie nagrał słynny śmiech Woody Woodpeckera przed 1941 rokiem.</string>
     <string name="trivia_felix">W 1928 r. figurka Feliksa Kota była pierwszym obrazem nadanym w eksperymentalnej telewizji RCA!</string>
-    <string name="trivia_keaton">Buster Keaton sam wykonywał ryzykowne wyczyny kaskaderskie bez cięć montażowych.</string>
+    <string name="trivia_keaton" formatted="false">Buster Keaton sam wykonywał ryzykowne wyczyny kaskaderskie bez cięć montażowych.</string>
     <string name="trivia_pre1935">Artyści z początku lat 30. ręcznie kopiowali nawet 10 000 klatek na 7-minutowy film.</string>
     <string name="trivia_default">Zanim telewizory trafiły do domów, filmy takie jak \'%1$s\' (%2$s) wyświetlano w kinach przed kroniką filmową.</string>
     <string name="nav_downloads">Pobrane</string>
@@ -405,7 +405,7 @@
     <string name="playlist_icon_label">Motyw</string>
     <string name="playlist_create_confirm">Utwórz playlistę</string>
     <string name="playlists_empty_title">Stwórz własne zestawy kreskówek</string>
-    <string name="playlists_empty_subtitle">Grupuj filmy w playlisty, np. Sobotni poranek lub Na dobranoc — 100% lokalnie.</string>
+    <string name="playlists_empty_subtitle" formatted="false">Grupuj filmy w playlisty, np. Sobotni poranek lub Na dobranoc — 100% lokalnie.</string>
     <string name="add_to_playlist_action">Dodaj do playlisty</string>
     <string name="add_to_playlist_title">Dodaj do playlisty</string>
     <string name="add_to_playlist_new_quick">+ Nowa playlista i dodaj</string>

@@ -46,7 +46,7 @@
     <string name="support">Stöd</string>
     <string name="support_title">Stöd RetroToon</string>
     <string name="support_banner_title">Gillar du klassisk tecknad film?</string>
-    <string name="support_banner_subtitle">Håll RetroToon 100% reklamfritt och stöd filmbevarande.</string>
+    <string name="support_banner_subtitle" formatted="false">Håll RetroToon 100% reklamfritt och stöd filmbevarande.</string>
     <string name="recently_watched">Senast sett</string>
     <string name="continue_watching">Fortsätt titta</string>
     <string name="clear_history">Rensa historik</string>
@@ -111,15 +111,15 @@
     <string name="consulting_archives">Söker i filmarkiv...</string>
     <string name="update_byok_key">Uppdatera Gemini-nyckel (BYOK)</string>
     <string name="use_byok_key">Använd egen Gemini-nyckel (Valfritt)</string>
-    <string name="byok_disclaimer">Valfritt: ange din egen Google AI Studio Gemini API-nyckel. Lämna tomt för den 100% gratis lokala historikern.</string>
+    <string name="byok_disclaimer" formatted="false">Valfritt: ange din egen Google AI Studio Gemini API-nyckel. Lämna tomt för den 100% gratis lokala historikern.</string>
     <string name="byok_hint">AIzaSy... (sparas lokalt på enheten)</string>
     <string name="save">Spara</string>
     <string name="copy_link">Kopiera länk</string>
     <string name="support_indie_preservation">Stöd oberoende bevarande</string>
-    <string name="donation_header_subtitle">100% gratis • Reklamfritt • Allmän egendom</string>
+    <string name="donation_header_subtitle" formatted="false">100% gratis • Reklamfritt • Allmän egendom</string>
     <string name="active_supporter_status">★ Aktiv supporterstatus</string>
     <string name="thank_you_support">Tack för att du stöder restaurering av klassisk animation!</string>
-    <string name="donation_body_text">Frivilliga bidrag håller RetroToon TV reklamfritt och hjälper till att digitalisera sällsynta Fleischer- och Van Beuren-filmer.</string>
+    <string name="donation_body_text" formatted="false">Frivilliga bidrag håller RetroToon TV reklamfritt och hjälper till att digitalisera sällsynta Fleischer- och Van Beuren-filmer.</string>
     <string name="choose_tip_amount">Välj belopp</string>
     <string name="buy_coffee_kofi">Bjud på kaffe på Ko-fi</string>
     <string name="kofi_description">En flexibel drickskassa för oberoende open source-appar.</string>
@@ -209,7 +209,7 @@
     <string name="live_ch4_tagline">Betty Boop, Felix the Cat &amp; tidigt 1930-tal</string>
     <string name="home_live_banner_title">24/7 Live-TV-kanaler med tecknat</string>
     <string name="home_live_banner_subtitle">%1$d kanaler i sändning nu • Tryck för TV-guide</string>
-    <string name="search_pd_vault_title">100% gratis &amp; lagligt arkiv</string>
+    <string name="search_pd_vault_title" formatted="false">100% gratis &amp; lagligt arkiv</string>
     <string name="search_pd_vault_body">\"%1$s\" är upphovsrättsskyddad. Prova dessa klassiker i allmän egendom istället:</string>
     <string name="search_empty_pd_hint">Prova Superman, Popeye, Looney Tunes, Casper, Stone Age eller Colonel Bleep.</string>
     <string name="nav_favorites">Favoriter</string>
@@ -306,7 +306,7 @@
     <string name="trivia_bleep">\'Colonel Bleep\' (1957) var den första tecknade färgserien för TV.</string>
     <string name="trivia_woody">Mel Blanc gjorde ursprungligen Woody Woodpeckers skratt före 1941.</string>
     <string name="trivia_felix">År 1928 var en figur av Felix the Cat den första bilden i RCA:s experimentella TV!</string>
-    <string name="trivia_keaton">Buster Keaton gjorde sina egna farliga stunts utan klipp.</string>
+    <string name="trivia_keaton" formatted="false">Buster Keaton gjorde sina egna farliga stunts utan klipp.</string>
     <string name="trivia_pre1935">Konstnärer ritade upp till 10 000 rutor för hand till en enda 7-minutersfilm.</string>
     <string name="trivia_default">Före hem-TV visades kortfilmer som \'%1$s\' (%2$s) på bio före journalfilmer.</string>
     <string name="nav_downloads">Nedladdningar</string>
@@ -405,7 +405,7 @@
     <string name="playlist_icon_label">Tema</string>
     <string name="playlist_create_confirm">Skapa spellista</string>
     <string name="playlists_empty_title">Skapa egna spellistor</string>
-    <string name="playlists_empty_subtitle">Gruppera klassiker i listor som Lördagsmorgon eller Läggdags — 100% lokalt.</string>
+    <string name="playlists_empty_subtitle" formatted="false">Gruppera klassiker i listor som Lördagsmorgon eller Läggdags — 100% lokalt.</string>
     <string name="add_to_playlist_action">Lägg i spellista</string>
     <string name="add_to_playlist_title">Lägg i spellista</string>
     <string name="add_to_playlist_new_quick">+ Skapa ny &amp; lägg till</string>

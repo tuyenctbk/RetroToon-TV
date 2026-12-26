@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -121,8 +122,9 @@ fun HomeDonationBanner(
                     ),
                     border = if (supportFocused) androidx.compose.foundation.BorderStroke(2.dp, Color.White) else null,
                     shape = RoundedCornerShape(8.dp),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 4.dp),
                     modifier = Modifier
-                        .height(34.dp)
+                        .heightIn(min = 36.dp)
                         .onFocusChanged { supportFocused = it.isFocused }
                 ) {
                     Text(
@@ -139,7 +141,6 @@ fun HomeDonationBanner(
                 IconButton(
                     onClick = onDismiss,
                     modifier = Modifier
-                        .size(28.dp)
                         .onFocusChanged { dismissFocused = it.isFocused }
                         .background(if (dismissFocused) RetroGold else Color.Transparent, CircleShape)
                 ) {
