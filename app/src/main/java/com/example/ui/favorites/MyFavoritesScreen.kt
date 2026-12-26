@@ -65,9 +65,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.R
+import com.example.data.local.CustomPlaylistWithItems
 import com.example.data.model.CartoonItem
 import com.example.data.model.CartoonSeries
 import com.example.ui.home.CartoonPosterCard
+import com.example.ui.playlists.CustomPlaylistsSection
+import com.example.ui.playlists.SmartPlaylistsSection
 import com.example.ui.theme.CinemaBlack
 import com.example.ui.theme.CinemaBorder
 import com.example.ui.theme.CinemaDark
@@ -83,6 +86,8 @@ fun MyFavoritesScreen(
     favoriteSeries: List<CartoonSeries>,
     recommendedSeries: List<CartoonSeries>,
     savedEpisodes: List<CartoonItem>,
+    customPlaylists: List<CustomPlaylistWithItems> = emptyList(),
+    smartPlaylists: List<CustomPlaylistWithItems> = emptyList(),
     isWideScreen: Boolean,
     onOpenSeries: (CartoonSeries) -> Unit,
     onPlaySeriesMarathon: (CartoonSeries) -> Unit,
@@ -91,6 +96,10 @@ fun MyFavoritesScreen(
     onSelectDetail: (CartoonItem) -> Unit,
     onToggleWatchlist: (CartoonItem) -> Unit,
     onPlayFavoritesMarathon: () -> Unit,
+    onOpenPlaylist: (CustomPlaylistWithItems) -> Unit = {},
+    onPlayPlaylist: (CustomPlaylistWithItems) -> Unit = {},
+    onCreatePlaylist: () -> Unit = {},
+    onQuickCreatePresetPlaylist: ((String, String) -> Unit)? = null,
     onExploreClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -222,6 +231,31 @@ fun MyFavoritesScreen(
                     }
                 }
             }
+        }
+
+        // Section 0a: Smart Auto-Playlists (dynamically derived, zero storage)
+        if (smartPlaylists.isNotEmpty()) {
+            item {
+                SmartPlaylistsSection(
+                    playlists = smartPlaylists,
+                    isWideScreen = isWideScreen,
+                    onOpenPlaylist = onOpenPlaylist,
+                    onPlayPlaylist = onPlayPlaylist
+                )
+            }
+        }
+
+        // Section 0b: Custom User Playlists (Room `custom_playlists` + `playlist_items`)
+        item {
+            CustomPlaylistsSection(
+                playlists = customPlaylists,
+                isWideScreen = isWideScreen,
+                showEmptyState = true,
+                onOpenPlaylist = onOpenPlaylist,
+                onPlayPlaylist = onPlayPlaylist,
+                onCreatePlaylist = onCreatePlaylist,
+                onQuickCreatePreset = onQuickCreatePresetPlaylist
+            )
         }
 
         // Section 1: Saved Favorite Cartoon Series (Room `favorite_series` table)

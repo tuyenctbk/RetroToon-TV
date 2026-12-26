@@ -42,14 +42,22 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.AspectRatio
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ClosedCaption
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.FastRewind
 import androidx.compose.material.icons.filled.GraphicEq
@@ -98,10 +106,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.pointer.pointerInput
+import android.content.ContextWrapper
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -122,20 +134,38 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.PlayerView
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.LiveTv
+import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
 import com.example.data.ai.CartoonTriviaAiService
 import com.example.data.ai.DidYouKnowFact
 import com.example.data.live.LiveTvChannel
 import com.example.data.model.CartoonItem
+import com.example.data.settings.PlaybackSpeedOption
+import com.example.data.settings.SleepTimerMode
+import com.example.data.settings.SubtitleSizeOption
+import com.example.data.settings.SubtitleStyleOption
 import com.example.playback.RetroPlaybackService
 import com.example.ui.AspectMode
 import com.example.ui.FilmEffect
+import com.example.ui.settings.formatSleepTimerBadge
+import com.example.ui.settings.formatSleepTimerCountdown
 import com.example.ui.theme.CinemaBlack
+import com.example.ui.theme.CinemaBorder
 import com.example.ui.theme.CinemaDark
+import com.example.ui.theme.CinemaSurface
+import com.example.ui.theme.CinemaSurfaceVariant
 import com.example.ui.theme.RetroCream
 import com.example.ui.theme.RetroGold
 import com.example.ui.theme.RetroRuby
@@ -146,8 +176,13 @@ import kotlinx.coroutines.delay
 fun RetroPlayerScreen(
     cartoon: CartoonItem,
     upNextCartoon: CartoonItem? = null,
+    playbackQueue: List<CartoonItem> = emptyList(),
+    playbackQueueIndex: Int = 0,
+    playbackQueueLabel: String? = null,
     activeLiveChannel: LiveTvChannel? = null,
+    liveChannels: List<LiveTvChannel> = emptyList(),
     liveStartOffsetMs: Long = 0L,
+    onTuneLiveChannel: (LiveTvChannel) -> Unit = {},
     streamUrl: String?,
     subtitleUrl: String? = null,
     hasAlternativeStream: Boolean = false,
@@ -155,8 +190,26 @@ fun RetroPlayerScreen(
     isInPipMode: Boolean,
     filmEffect: FilmEffect,
     aspectMode: AspectMode,
+    autoPlayMarathon: Boolean = true,
+    defaultCaptionsEnabled: Boolean = true,
+    isKidsModeActive: Boolean = false,
+    sleepTimerMode: SleepTimerMode = SleepTimerMode.OFF,
+    sleepTimerRemainingMs: Long = 0L,
+    playbackSpeed: PlaybackSpeedOption = PlaybackSpeedOption.SPEED_100,
+    subtitleSize: SubtitleSizeOption = SubtitleSizeOption.NORMAL,
+    subtitleStyle: SubtitleStyleOption = SubtitleStyleOption.CLASSIC_YELLOW,
+    onSelectPlaybackSpeed: (PlaybackSpeedOption) -> Unit = {},
+    onSelectSubtitleSize: (SubtitleSizeOption) -> Unit = {},
+    onSelectSubtitleStyle: (SubtitleStyleOption) -> Unit = {},
+    onSelectSleepTimer: (SleepTimerMode) -> Unit = {},
+    onSleepTimerExpired: () -> Unit = {},
+    onJumpToQueueIndex: (Int) -> Unit = {},
+    onMoveQueueItem: (Int, Int) -> Unit = { _, _ -> },
+    onRemoveQueueItem: (Int) -> Unit = {},
     onClose: () -> Unit,
     onPlayNext: () -> Unit,
+    onSkipUpNext: () -> Unit = {},
+    onWatchTimeTickMs: (Long) -> Unit = {},
     onChannelSurf: (Int) -> Unit = {},
     onEffectChange: (FilmEffect) -> Unit,
     onAspectChange: (AspectMode) -> Unit,
@@ -165,12 +218,17 @@ fun RetroPlayerScreen(
     onRetryStream: () -> Unit,
     onToggleOrientation: () -> Unit,
     onOpenDonation: () -> Unit = {},
+    onKeepScreenAwakeChanged: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val hostView = LocalView.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val isTelevision = remember(context) {
         context.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK)
+    }
+    val isOfflinePlayback = remember(streamUrl) {
+        streamUrl?.startsWith("file://") == true || streamUrl?.startsWith("content://") == true
     }
     val focusRequester = remember { FocusRequester() }
     val filmEffectFocusRequester = remember { FocusRequester() }
@@ -178,25 +236,20 @@ fun RetroPlayerScreen(
     val playNextBannerFocusRequester = remember { FocusRequester() }
     var isRootPlayerFocused by remember { mutableStateOf(false) }
 
-    // Prevent Android TV screensaver (DreamService) and display sleep while RetroPlayerScreen is active
-    DisposableEffect(hostView, context) {
-        val prevKeepScreenOn = hostView.keepScreenOn
-        hostView.keepScreenOn = true
-        val activityWindow = (context as? Activity)?.window
-        activityWindow?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        onDispose {
-            hostView.keepScreenOn = prevKeepScreenOn
-            activityWindow?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        }
-    }
-
     val isLiveTvMode = activeLiveChannel != null
     val latestCartoon by rememberUpdatedState(cartoon)
     val latestIsLiveTvMode by rememberUpdatedState(isLiveTvMode)
+    val latestOnKeepScreenAwakeChanged by rememberUpdatedState(onKeepScreenAwakeChanged)
     val latestOnPlayNext by rememberUpdatedState(onPlayNext)
     val latestOnSaveProgress by rememberUpdatedState(onSaveProgress)
     val latestOnRetryStream by rememberUpdatedState(onRetryStream)
     val latestHasAlternativeStream by rememberUpdatedState(hasAlternativeStream)
+    val latestOnSleepTimerExpired by rememberUpdatedState(onSleepTimerExpired)
+    val latestOnWatchTimeTickMs by rememberUpdatedState(onWatchTimeTickMs)
+    var showSleepTimerPanel by remember { mutableStateOf(false) }
+    var showQueueDrawer by remember { mutableStateOf(false) }
+    var showSpeedSubtitlePanel by remember { mutableStateOf(false) }
+    var showLiveMiniGuide by remember { mutableStateOf(false) }
 
     // Brief animated 2.2s Retro Station Bumper when tuning into a Live TV channel or transitioning live shorts
     var showStationBumper by remember(activeLiveChannel?.id, cartoon.id) {
@@ -219,7 +272,13 @@ fun RetroPlayerScreen(
     }
 
     BackHandler(enabled = !isInPipMode) {
-        onClose()
+        when {
+            showLiveMiniGuide -> showLiveMiniGuide = false
+            showQueueDrawer -> showQueueDrawer = false
+            showSpeedSubtitlePanel -> showSpeedSubtitlePanel = false
+            showSleepTimerPanel -> showSleepTimerPanel = false
+            else -> onClose()
+        }
     }
 
     var isPlaying by remember { mutableStateOf(true) }
@@ -233,7 +292,7 @@ fun RetroPlayerScreen(
     var lastInteractionTime by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var isUserSeeking by remember(cartoon.id) { mutableStateOf(false) }
     var seekSliderPosition by remember(cartoon.id) { mutableFloatStateOf(0f) }
-    var areSubtitlesEnabled by remember { mutableStateOf(true) }
+    var areSubtitlesEnabled by remember(defaultCaptionsEnabled) { mutableStateOf(defaultCaptionsEnabled) }
 
     // Audio Engine: Optical Loudness Boost + 0-Amplitude Silence Detector + 1920s Theater Piano
     var audioMode by remember { mutableStateOf(PlayerAudioMode.NORMAL) }
@@ -251,7 +310,7 @@ fun RetroPlayerScreen(
     // Optional "Did You Know?" AI Historical Context cards during playback
     var isDidYouKnowEnabled by remember { mutableStateOf(false) }
     var didYouKnowFacts by remember(cartoon.id) {
-        mutableStateOf(CartoonTriviaAiService.buildCuratedHistoricalFacts(cartoon))
+        mutableStateOf(CartoonTriviaAiService.buildCuratedHistoricalFacts(context, cartoon))
     }
     var activeFactIndex by remember(cartoon.id) { mutableIntStateOf(0) }
 
@@ -271,8 +330,10 @@ fun RetroPlayerScreen(
         }
     }
 
-    // Marathon autoplay countdown
+    // Marathon autoplay countdown & Up Next controls
     var marathonCountdown by remember(cartoon.id) { mutableIntStateOf(5) }
+    var isAutoplayCancelled by remember(cartoon.id) { mutableStateOf(false) }
+    var isUpNextPeekDismissed by remember(cartoon.id) { mutableStateOf(false) }
 
     // ExoPlayer initialization with decoder fallback, silence-detecting AudioSink, and movie audio attributes
     val exoPlayer = remember {
@@ -311,6 +372,45 @@ fun RetroPlayerScreen(
             }
     }
 
+    // Unified, multi-layer Android TV / Google TV screensaver & DreamService prevention while actively playing
+    val shouldKeepScreenAwake = isPlaying || isBuffering || isResolving || isEnded || isLiveTvMode || exoPlayer.playWhenReady
+    val latestKeepScreenAwake by rememberUpdatedState(shouldKeepScreenAwake)
+
+    LaunchedEffect(shouldKeepScreenAwake, hostView, context) {
+        hostView.keepScreenOn = shouldKeepScreenAwake
+        val activityWindow = context.findHostActivity()?.window
+        if (shouldKeepScreenAwake) {
+            activityWindow?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            activityWindow?.decorView?.keepScreenOn = true
+        } else {
+            activityWindow?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            activityWindow?.decorView?.keepScreenOn = false
+        }
+        latestOnKeepScreenAwakeChanged(shouldKeepScreenAwake)
+    }
+
+    DisposableEffect(hostView, context, lifecycleOwner) {
+        val prevKeepScreenOn = hostView.keepScreenOn
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME && latestKeepScreenAwake) {
+                hostView.keepScreenOn = true
+                val activityWindow = context.findHostActivity()?.window
+                activityWindow?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                activityWindow?.decorView?.keepScreenOn = true
+                latestOnKeepScreenAwakeChanged(true)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            hostView.keepScreenOn = prevKeepScreenOn
+            val activityWindow = context.findHostActivity()?.window
+            activityWindow?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            activityWindow?.decorView?.keepScreenOn = false
+            latestOnKeepScreenAwakeChanged(false)
+        }
+    }
+
     // Sync volume, optical LoudnessEnhancer (+5.5 dB), and 1920s Ragtime Piano score
     LaunchedEffect(audioMode, isSilentFilmAutoPiano, isPlaying, isBuffering, isEnded, playbackError) {
         exoPlayer.volume = when (audioMode) {
@@ -328,6 +428,11 @@ fun RetroPlayerScreen(
             audioMode != PlayerAudioMode.MUTE &&
             (audioMode == PlayerAudioMode.PIANO || isSilentFilmAutoPiano)
         ragtimePiano.setPlaying(shouldPlayPiano)
+    }
+
+    // Apply playback speed preset (keep 1.0x in Live TV mode so schedule stays synchronized)
+    LaunchedEffect(exoPlayer, playbackSpeed, isLiveTvMode) {
+        exoPlayer.setPlaybackSpeed(if (isLiveTvMode) 1.0f else playbackSpeed.speed)
     }
 
     var lastPreparedMediaKey by remember { mutableStateOf<String?>(null) }
@@ -372,6 +477,10 @@ fun RetroPlayerScreen(
                 itemBuilder.setSubtitleConfigurations(listOf(subConfig))
             }
             exoPlayer.setMediaItem(itemBuilder.build())
+            exoPlayer.trackSelectionParameters = exoPlayer.trackSelectionParameters
+                .buildUpon()
+                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !areSubtitlesEnabled)
+                .build()
             exoPlayer.seekTo(resumePos)
             exoPlayer.prepare()
             exoPlayer.play()
@@ -489,18 +598,34 @@ fun RetroPlayerScreen(
         }
     }
 
-    // Marathon countdown timer & auto-focus primary banner button on TV
-    LaunchedEffect(isEnded) {
+    // Daily watch time tracker (ticks every 15s while actively playing for Kids Safe Mode limit)
+    LaunchedEffect(isPlaying, isBuffering, isEnded, playbackError, cartoon.id) {
+        if (isPlaying && !isBuffering && !isEnded && playbackError == null) {
+            while (true) {
+                delay(15_000L)
+                latestOnWatchTimeTickMs(15_000L)
+            }
+        }
+    }
+
+    // Marathon countdown timer, Bedtime End-of-Short sleep trigger, & auto-focus primary banner button on TV
+    LaunchedEffect(isEnded, sleepTimerMode, autoPlayMarathon, isAutoplayCancelled) {
         if (isEnded) {
+            if (sleepTimerMode == SleepTimerMode.END_OF_SHORT) {
+                latestOnSleepTimerExpired()
+                return@LaunchedEffect
+            }
             try {
                 playNextBannerFocusRequester.requestFocus()
             } catch (_: Exception) {}
-            while (marathonCountdown > 0 && isEnded) {
-                delay(1000)
-                marathonCountdown--
-            }
-            if (isEnded) {
-                onPlayNext()
+            if (autoPlayMarathon && !isAutoplayCancelled) {
+                while (marathonCountdown > 0 && isEnded && !isAutoplayCancelled) {
+                    delay(1000)
+                    marathonCountdown--
+                }
+                if (isEnded && !isAutoplayCancelled) {
+                    onPlayNext()
+                }
             }
         }
     }
@@ -528,10 +653,24 @@ fun RetroPlayerScreen(
         isEnded,
         isRootPlayerFocused,
         isUserSeeking,
+        showSleepTimerPanel,
+        showSpeedSubtitlePanel,
+        showLiveMiniGuide,
+        showQueueDrawer,
         isTelevision
     ) {
         val shouldAutoHide = !isTelevision || isRootPlayerFocused
-        if (areControlsVisible && isPlaying && !isInPipMode && !isEnded && !isUserSeeking && shouldAutoHide) {
+        if (areControlsVisible &&
+            isPlaying &&
+            !isInPipMode &&
+            !isEnded &&
+            !isUserSeeking &&
+            !showSleepTimerPanel &&
+            !showSpeedSubtitlePanel &&
+            !showLiveMiniGuide &&
+            !showQueueDrawer &&
+            shouldAutoHide
+        ) {
             delay(4000)
             areControlsVisible = false
         }
@@ -700,8 +839,27 @@ fun RetroPlayerScreen(
                                 true
                             } else false
                         }
+                        KeyEvent.KEYCODE_GUIDE, KeyEvent.KEYCODE_INFO -> {
+                            if (isLiveTvMode && liveChannels.isNotEmpty()) {
+                                showLiveMiniGuide = !showLiveMiniGuide
+                                if (showLiveMiniGuide) {
+                                    showQueueDrawer = false
+                                    showSleepTimerPanel = false
+                                    showSpeedSubtitlePanel = false
+                                }
+                                areControlsVisible = true
+                                lastInteractionTime = System.currentTimeMillis()
+                                true
+                            } else false
+                        }
                         KeyEvent.KEYCODE_BACK -> {
-                            onClose()
+                            when {
+                                showLiveMiniGuide -> showLiveMiniGuide = false
+                                showQueueDrawer -> showQueueDrawer = false
+                                showSpeedSubtitlePanel -> showSpeedSubtitlePanel = false
+                                showSleepTimerPanel -> showSleepTimerPanel = false
+                                else -> onClose()
+                            }
                             true
                         }
                         else -> false
@@ -757,17 +915,20 @@ fun RetroPlayerScreen(
                 PlayerView(ctx).apply {
                     player = exoPlayer
                     useController = false
-                    keepScreenOn = true
+                    keepScreenOn = shouldKeepScreenAwake
+                    setKeepContentOnPlayerReset(true)
                     layoutParams = FrameLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.MATCH_PARENT
                     )
                     this.resizeMode = resizeMode
+                    applySubtitleAppearance(this, subtitleSize, subtitleStyle)
                 }
             },
             update = { view ->
                 view.resizeMode = resizeMode
-                view.keepScreenOn = true
+                view.keepScreenOn = shouldKeepScreenAwake
+                applySubtitleAppearance(view, subtitleSize, subtitleStyle)
             },
             modifier = Modifier.fillMaxSize()
         )
@@ -961,66 +1122,253 @@ fun RetroPlayerScreen(
             }
         }
 
-        // Marathon Autoplay Banner when finished
+        // Compact floating Up Next peek pill during final 15 seconds of a VOD short
+        val remainingMs = (durationMs - currentPositionMs).coerceAtLeast(0L)
+        val showUpNextPeek = !isLiveTvMode &&
+            !isEnded &&
+            !isInPipMode &&
+            !isUpNextPeekDismissed &&
+            playbackError == null &&
+            !showQueueDrawer &&
+            !showSpeedSubtitlePanel &&
+            !showLiveMiniGuide &&
+            !showSleepTimerPanel &&
+            upNextCartoon != null &&
+            durationMs > 20_000L &&
+            remainingMs in 1L..15_000L
+        AnimatedVisibility(
+            visible = showUpNextPeek,
+            enter = fadeIn(tween(260)),
+            exit = fadeOut(tween(200)),
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .navigationBarsPadding()
+                .padding(
+                    end = 20.dp,
+                    bottom = if (areControlsVisible) 98.dp else 24.dp
+                )
+        ) {
+            upNextCartoon?.let { nextUp ->
+                val remainingSec = ((remainingMs + 999L) / 1000L).toInt().coerceAtLeast(1)
+                Surface(
+                    color = CinemaDark.copy(alpha = 0.94f),
+                    shape = RoundedCornerShape(14.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.5.dp, RetroGold.copy(alpha = 0.8f)),
+                    modifier = Modifier
+                        .widthIn(max = 310.dp)
+                        .testTag("player_up_next_peek_pill")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        AsyncImage(
+                            model = nextUp.thumbnailUrl,
+                            contentDescription = nextUp.title,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(width = 68.dp, height = 42.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.up_next_peek_label, remainingSec),
+                                color = RetroGold,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                maxLines = 1
+                            )
+                            Text(
+                                text = nextUp.title,
+                                color = Color.White,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        IconButton(
+                            onClick = onPlayNext,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag("player_peek_play_next_button")
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .clip(CircleShape)
+                                    .background(RetroGold),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.PlayArrow,
+                                    contentDescription = stringResource(R.string.play_next_now),
+                                    tint = CinemaBlack,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
+                        IconButton(
+                            onClick = { isUpNextPeekDismissed = true },
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag("player_peek_dismiss_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = stringResource(R.string.up_next_cancel_autoplay),
+                                tint = Color.White.copy(alpha = 0.7f),
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Rich Up Next Thumbnail Countdown Card when finished
         if (isEnded && !isInPipMode) {
+            val canSkipExtra = playbackQueue.size > playbackQueueIndex + 2
+            val countdownProgress = if (autoPlayMarathon && !isAutoplayCancelled) {
+                ((5 - marathonCountdown).coerceIn(0, 5) / 5f)
+            } else 0f
+            val animatedProgress by animateFloatAsState(
+                targetValue = countdownProgress,
+                animationSpec = tween(durationMillis = 850, easing = LinearEasing),
+                label = "up_next_countdown_progress"
+            )
+
             Surface(
-                color = CinemaDark.copy(alpha = 0.95f),
-                shape = RoundedCornerShape(16.dp),
+                color = CinemaDark.copy(alpha = 0.96f),
+                shape = RoundedCornerShape(18.dp),
                 border = androidx.compose.foundation.BorderStroke(2.dp, RetroGold),
                 modifier = Modifier
                     .align(Alignment.Center)
                     .padding(24.dp)
+                    .widthIn(max = 460.dp)
+                    .fillMaxWidth()
+                    .testTag("player_up_next_end_card")
             ) {
                 Column(
-                    modifier = Modifier.padding(24.dp),
+                    modifier = Modifier.padding(20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
                         text = stringResource(R.string.short_concluded),
                         color = RetroGold,
-                        fontSize = 12.sp,
+                        fontSize = 11.5.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.sp
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = stringResource(R.string.up_next_in_countdown, marathonCountdown),
+                        text = when {
+                            !autoPlayMarathon || isAutoplayCancelled -> stringResource(R.string.up_next_autoplay_cancelled)
+                            else -> stringResource(R.string.up_next_in_countdown, marathonCountdown)
+                        },
                         color = Color.White,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.ExtraBold
                     )
+
                     upNextCartoon?.let { nextUp ->
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = "${nextUp.title} (${nextUp.year})",
-                            color = RetroCream.copy(alpha = 0.85f),
-                            fontSize = 13.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Surface(
+                            color = CinemaSurface,
+                            shape = RoundedCornerShape(12.dp),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, CinemaBorder),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                AsyncImage(
+                                    model = nextUp.thumbnailUrl,
+                                    contentDescription = nextUp.title,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .size(width = 104.dp, height = 62.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .testTag("up_next_thumbnail_image")
+                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = stringResource(R.string.live_up_next_label),
+                                        color = RetroGold,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.ExtraBold
+                                    )
+                                    Text(
+                                        text = nextUp.title,
+                                        color = Color.White,
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = "${nextUp.year} • ${nextUp.runtime}",
+                                        color = RetroCream.copy(alpha = 0.72f),
+                                        fontSize = 11.sp,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    if (autoPlayMarathon && !isAutoplayCancelled) {
+                        Spacer(modifier = Modifier.height(10.dp))
+                        LinearProgressIndicator(
+                            progress = { animatedProgress },
+                            color = RetroGold,
+                            trackColor = Color.White.copy(alpha = 0.16f),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(5.dp)
+                                .clip(RoundedCornerShape(3.dp))
+                                .testTag("up_next_countdown_bar")
                         )
                     }
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
                         var isNextBannerFocused by remember { mutableStateOf(false) }
                         Button(
                             onClick = onPlayNext,
                             colors = ButtonDefaults.buttonColors(containerColor = RetroGold, contentColor = CinemaBlack),
                             border = if (isNextBannerFocused) androidx.compose.foundation.BorderStroke(2.dp, Color.White) else null,
                             modifier = Modifier
+                                .weight(1f)
+                                .defaultMinSize(minHeight = 48.dp)
                                 .focusRequester(playNextBannerFocusRequester)
                                 .onFocusChanged { isNextBannerFocused = it.isFocused }
+                                .testTag("up_next_play_now_button")
                         ) {
-                            Icon(imageVector = Icons.Default.PlayArrow, contentDescription = null)
+                            Icon(imageVector = Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text(stringResource(R.string.play_next_now), fontWeight = FontWeight.Bold)
+                            Text(
+                                text = stringResource(R.string.play_next_now),
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
+
                         var isReplayFocused by remember { mutableStateOf(false) }
                         OutlinedButton(
                             onClick = {
                                 exoPlayer.seekTo(0)
                                 exoPlayer.play()
                                 isEnded = false
+                                isAutoplayCancelled = false
+                                marathonCountdown = 5
                                 try {
                                     focusRequester.requestFocus()
                                 } catch (_: Exception) {}
@@ -1029,32 +1377,106 @@ fun RetroPlayerScreen(
                                 if (isReplayFocused) 2.dp else 1.dp,
                                 if (isReplayFocused) RetroGold else Color.White.copy(alpha = 0.45f)
                             ),
-                            modifier = Modifier.onFocusChanged { isReplayFocused = it.isFocused }
+                            modifier = Modifier
+                                .defaultMinSize(minHeight = 48.dp)
+                                .onFocusChanged { isReplayFocused = it.isFocused }
+                                .testTag("up_next_replay_button")
                         ) {
-                            Icon(imageVector = Icons.Default.Replay, contentDescription = null, tint = Color.White)
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(stringResource(R.string.replay), color = Color.White)
+                            Icon(imageVector = Icons.Default.Replay, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(stringResource(R.string.replay), color = Color.White, maxLines = 1)
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(14.dp))
-                    var isCoffeeBannerFocused by remember { mutableStateOf(false) }
-                    Surface(
-                        color = if (isCoffeeBannerFocused) RetroGold.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.08f),
-                        shape = RoundedCornerShape(8.dp),
-                        border = if (isCoffeeBannerFocused) androidx.compose.foundation.BorderStroke(1.5.dp, RetroGold) else null,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .onFocusChanged { isCoffeeBannerFocused = it.isFocused }
-                            .clickable { onOpenDonation() }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
+                        if (canSkipExtra) {
+                            var isSkipFocused by remember { mutableStateOf(false) }
+                            OutlinedButton(
+                                onClick = onSkipUpNext,
+                                border = androidx.compose.foundation.BorderStroke(
+                                    if (isSkipFocused) 2.dp else 1.dp,
+                                    if (isSkipFocused) RetroGold else CinemaBorder
+                                ),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .onFocusChanged { isSkipFocused = it.isFocused }
+                                    .testTag("up_next_skip_button")
+                            ) {
+                                Icon(imageVector = Icons.Default.SkipNext, contentDescription = null, tint = RetroCream, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = stringResource(R.string.up_next_skip_action),
+                                    color = RetroCream,
+                                    fontSize = 12.sp,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+
+                        if (autoPlayMarathon) {
+                            var isCancelFocused by remember { mutableStateOf(false) }
+                            OutlinedButton(
+                                onClick = {
+                                    isAutoplayCancelled = !isAutoplayCancelled
+                                    if (!isAutoplayCancelled) marathonCountdown = 5
+                                },
+                                border = androidx.compose.foundation.BorderStroke(
+                                    if (isCancelFocused) 2.dp else 1.dp,
+                                    if (isCancelFocused) RetroGold else CinemaBorder
+                                ),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .onFocusChanged { isCancelFocused = it.isFocused }
+                                    .testTag("up_next_cancel_autoplay_button")
+                            ) {
+                                Icon(
+                                    imageVector = if (isAutoplayCancelled) Icons.Default.PlayArrow else Icons.Default.Close,
+                                    contentDescription = null,
+                                    tint = RetroCream,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = stringResource(
+                                        if (isAutoplayCancelled) R.string.up_next_resume_autoplay
+                                        else R.string.up_next_cancel_autoplay
+                                    ),
+                                    color = RetroCream,
+                                    fontSize = 12.sp,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+
+                    if (!isKidsModeActive) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        var isCoffeeBannerFocused by remember { mutableStateOf(false) }
+                        Surface(
+                            color = if (isCoffeeBannerFocused) RetroGold.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.08f),
+                            shape = RoundedCornerShape(8.dp),
+                            border = if (isCoffeeBannerFocused) androidx.compose.foundation.BorderStroke(1.5.dp, RetroGold) else null,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = 48.dp)
+                                .onFocusChanged { isCoffeeBannerFocused = it.isFocused }
+                                .clickable { onOpenDonation() }
+                                .testTag("player_coffee_banner")
                         ) {
-                            Text(stringResource(R.string.buy_dev_coffee), color = Color.White.copy(alpha = 0.8f), fontSize = 11.5.sp)
-                            Text(stringResource(R.string.buy_dev_coffee_action), color = RetroGold, fontWeight = FontWeight.Bold, fontSize = 11.5.sp)
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                Text(stringResource(R.string.buy_dev_coffee), color = Color.White.copy(alpha = 0.8f), fontSize = 11.5.sp)
+                                Text(stringResource(R.string.buy_dev_coffee_action), color = RetroGold, fontWeight = FontWeight.Bold, fontSize = 11.5.sp)
+                            }
                         }
                     }
                 }
@@ -1351,11 +1773,13 @@ fun RetroPlayerScreen(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Surface(
-                                color = RetroRuby,
+                                color = if (isOfflinePlayback) Color(0xFF2E7D32) else RetroRuby,
                                 shape = RoundedCornerShape(4.dp)
                             ) {
                                 Text(
-                                    text = stringResource(R.string.pd_archive_badge),
+                                    text = stringResource(
+                                        if (isOfflinePlayback) R.string.offline_playing_badge else R.string.pd_archive_badge
+                                    ),
                                     color = Color.White,
                                     fontSize = 9.sp,
                                     fontWeight = FontWeight.Bold,
@@ -1382,10 +1806,29 @@ fun RetroPlayerScreen(
                                     )
                                 }
                             }
+                            if (sleepTimerMode != SleepTimerMode.OFF) {
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Surface(
+                                    color = RetroGold.copy(alpha = 0.22f),
+                                    shape = RoundedCornerShape(4.dp),
+                                    border = androidx.compose.foundation.BorderStroke(0.75.dp, RetroGold),
+                                    modifier = Modifier.testTag("player_sleep_active_badge")
+                                ) {
+                                    Text(
+                                        text = formatSleepTimerBadge(context, sleepTimerMode, sleepTimerRemainingMs),
+                                        color = RetroGold,
+                                        fontSize = 8.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
                         }
                     }
 
-                    // Action Buttons (Audio, PiP, Filter, Aspect, CC, Rotate) aligned to top-right
+                    // Action Buttons (Audio, Sleep, Facts, PiP, Filter, Aspect, CC, Rotate) aligned to top-right
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -1423,6 +1866,136 @@ fun RetroPlayerScreen(
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Text(text = audioLabel, color = audioTint, fontSize = 8.sp)
+                            }
+                        }
+
+                        // Interactive Up Next Queue Toggle
+                        if (playbackQueue.isNotEmpty()) {
+                            val upcomingCount = (playbackQueue.size - 1 - playbackQueueIndex).coerceAtLeast(0)
+                            TvFocusableIconButton(
+                                onClick = {
+                                    showQueueDrawer = !showQueueDrawer
+                                    if (showQueueDrawer) {
+                                        showSleepTimerPanel = false
+                                        showSpeedSubtitlePanel = false
+                                    }
+                                    lastInteractionTime = System.currentTimeMillis()
+                                },
+                                tag = "player_queue_button"
+                            ) {
+                                val queueTint = if (showQueueDrawer) RetroGold else Color.White.copy(alpha = 0.9f)
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.QueueMusic,
+                                        contentDescription = stringResource(R.string.queue_drawer_title),
+                                        tint = queueTint,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Text(
+                                        text = if (upcomingCount > 0) "${stringResource(R.string.queue_button_label)}($upcomingCount)" else stringResource(R.string.queue_button_label),
+                                        color = queueTint,
+                                        fontSize = 8.sp,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                }
+                            }
+                        }
+
+                        // Live TV Mini-Guide Button
+                        if (isLiveTvMode && liveChannels.isNotEmpty()) {
+                            TvFocusableIconButton(
+                                onClick = {
+                                    showLiveMiniGuide = !showLiveMiniGuide
+                                    if (showLiveMiniGuide) {
+                                        showQueueDrawer = false
+                                        showSleepTimerPanel = false
+                                        showSpeedSubtitlePanel = false
+                                    }
+                                    lastInteractionTime = System.currentTimeMillis()
+                                },
+                                tag = "player_live_guide_button"
+                            ) {
+                                val guideTint = if (showLiveMiniGuide) RetroGold else Color.White.copy(alpha = 0.9f)
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Icon(
+                                        imageVector = Icons.Default.LiveTv,
+                                        contentDescription = stringResource(R.string.live_mini_guide_title),
+                                        tint = guideTint,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.live_mini_guide_short),
+                                        color = guideTint,
+                                        fontSize = 8.sp,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                }
+                            }
+                        }
+
+                        // Playback Speed & Subtitle Styling Toggle
+                        TvFocusableIconButton(
+                            onClick = {
+                                showSpeedSubtitlePanel = !showSpeedSubtitlePanel
+                                if (showSpeedSubtitlePanel) {
+                                    showSleepTimerPanel = false
+                                    showQueueDrawer = false
+                                    showLiveMiniGuide = false
+                                }
+                                lastInteractionTime = System.currentTimeMillis()
+                            },
+                            tag = "player_speed_subtitle_button"
+                        ) {
+                            val isCustomized = (!isLiveTvMode && playbackSpeed != PlaybackSpeedOption.SPEED_100) ||
+                                subtitleSize != SubtitleSizeOption.NORMAL ||
+                                subtitleStyle != SubtitleStyleOption.CLASSIC_YELLOW
+                            val speedTint = if (showSpeedSubtitlePanel || isCustomized) RetroGold else Color.White.copy(alpha = 0.88f)
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Icon(
+                                    imageVector = Icons.Default.Speed,
+                                    contentDescription = stringResource(R.string.speed_subtitle_title),
+                                    tint = speedTint,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Text(
+                                    text = if (!isLiveTvMode) stringResource(playbackSpeed.labelRes) else stringResource(R.string.speed_subtitle_short_label),
+                                    color = speedTint,
+                                    fontSize = 8.sp,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                        }
+
+                        // Bedtime Sleep Timer Toggle
+                        TvFocusableIconButton(
+                            onClick = {
+                                showSleepTimerPanel = !showSleepTimerPanel
+                                if (showSleepTimerPanel) {
+                                    showQueueDrawer = false
+                                    showSpeedSubtitlePanel = false
+                                }
+                                lastInteractionTime = System.currentTimeMillis()
+                            },
+                            tag = "player_sleep_timer_button"
+                        ) {
+                            val isTimerActive = sleepTimerMode != SleepTimerMode.OFF
+                            val sleepTint = if (isTimerActive || showSleepTimerPanel) RetroGold else Color.White.copy(alpha = 0.85f)
+                            val sleepShortText = when {
+                                sleepTimerMode == SleepTimerMode.OFF -> stringResource(R.string.sleep_timer_label)
+                                sleepTimerMode == SleepTimerMode.END_OF_SHORT -> stringResource(R.string.sleep_timer_end_short_badge)
+                                else -> formatSleepTimerCountdown(sleepTimerRemainingMs)
+                            }
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Icon(
+                                    imageVector = Icons.Default.Bedtime,
+                                    contentDescription = stringResource(R.string.sleep_timer_title),
+                                    tint = sleepTint,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Text(text = sleepShortText, color = sleepTint, fontSize = 8.sp)
                             }
                         }
 
@@ -1830,6 +2403,331 @@ fun RetroPlayerScreen(
                 }
             }
         }
+
+        // In-Player Bedtime Sleep Timer Picker Overlay (extracted)
+        PlayerSleepTimerPanel(
+            visible = showSleepTimerPanel && !isInPipMode && !isEnded,
+            sleepTimerMode = sleepTimerMode,
+            onSelectSleepTimer = { mode ->
+                onSelectSleepTimer(mode)
+                showSleepTimerPanel = false
+                lastInteractionTime = System.currentTimeMillis()
+            },
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .statusBarsPadding()
+                .padding(top = 74.dp, end = 20.dp, start = 20.dp)
+        )
+
+        // In-Player Playback Speed & Subtitle Styling Overlay (extracted)
+        PlayerSpeedSubtitlePanel(
+            visible = showSpeedSubtitlePanel && !isInPipMode && !isEnded,
+            isLiveTvMode = isLiveTvMode,
+            playbackSpeed = playbackSpeed,
+            subtitleSize = subtitleSize,
+            subtitleStyle = subtitleStyle,
+            onSelectPlaybackSpeed = {
+                onSelectPlaybackSpeed(it)
+                lastInteractionTime = System.currentTimeMillis()
+            },
+            onSelectSubtitleSize = {
+                onSelectSubtitleSize(it)
+                lastInteractionTime = System.currentTimeMillis()
+            },
+            onSelectSubtitleStyle = {
+                onSelectSubtitleStyle(it)
+                lastInteractionTime = System.currentTimeMillis()
+            },
+            onClose = { showSpeedSubtitlePanel = false },
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .statusBarsPadding()
+                .padding(top = 74.dp, end = 20.dp, start = 20.dp)
+        )
+
+        // In-Player Live TV Mini-Guide Channel Overlay
+        LiveMiniGuideOverlay(
+            visible = showLiveMiniGuide && isLiveTvMode && !isInPipMode && !isEnded,
+            channels = liveChannels,
+            activeChannelId = activeLiveChannel?.id,
+            onSelectChannel = { channel ->
+                showLiveMiniGuide = false
+                lastInteractionTime = System.currentTimeMillis()
+                onTuneLiveChannel(channel)
+            },
+            onDismiss = { showLiveMiniGuide = false },
+            modifier = Modifier.align(Alignment.CenterEnd)
+        )
+
+        // Interactive Up Next Queue Side Drawer Overlay
+        AnimatedVisibility(
+            visible = showQueueDrawer && !isInPipMode && !isEnded,
+            enter = fadeIn(tween(180)),
+            exit = fadeOut(tween(180)),
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .fillMaxHeight()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(top = 12.dp, bottom = 12.dp, end = 12.dp, start = 12.dp)
+        ) {
+            val upcomingCount = (playbackQueue.size - 1 - playbackQueueIndex).coerceAtLeast(0)
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = CinemaDark.copy(alpha = 0.96f),
+                border = androidx.compose.foundation.BorderStroke(1.5.dp, RetroGold.copy(alpha = 0.55f)),
+                shadowElevation = 20.dp,
+                modifier = Modifier
+                    .widthIn(max = 380.dp)
+                    .fillMaxWidth(0.92f)
+                    .fillMaxHeight()
+                    .testTag("player_queue_drawer")
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    // Drawer Header
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.QueueMusic,
+                                    contentDescription = null,
+                                    tint = RetroGold,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Text(
+                                    text = stringResource(R.string.queue_drawer_title),
+                                    color = Color.White,
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            val subtitleText = if (!playbackQueueLabel.isNullOrBlank()) {
+                                "$playbackQueueLabel • ${stringResource(R.string.queue_up_next_count, upcomingCount)}"
+                            } else {
+                                stringResource(R.string.queue_up_next_count, upcomingCount)
+                            }
+                            Text(
+                                text = subtitleText,
+                                color = RetroGold,
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+
+                        var closeQueueFocused by remember { mutableStateOf(false) }
+                        IconButton(
+                            onClick = {
+                                showQueueDrawer = false
+                                lastInteractionTime = System.currentTimeMillis()
+                            },
+                            modifier = Modifier
+                                .size(48.dp)
+                                .onFocusChanged { closeQueueFocused = it.isFocused }
+                                .background(
+                                    if (closeQueueFocused) RetroGold else CinemaSurfaceVariant,
+                                    CircleShape
+                                )
+                                .testTag("player_queue_close_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = stringResource(R.string.close),
+                                tint = if (closeQueueFocused) CinemaBlack else Color.White
+                            )
+                        }
+                    }
+
+                    if (isLiveTvMode) {
+                        Surface(
+                            color = RetroRuby.copy(alpha = 0.16f),
+                            shape = RoundedCornerShape(10.dp),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, RetroRuby.copy(alpha = 0.5f)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = stringResource(R.string.queue_live_schedule_note),
+                                color = RetroCream,
+                                fontSize = 11.5.sp,
+                                lineHeight = 16.sp,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                            )
+                        }
+                    }
+
+                    if (playbackQueue.isEmpty()) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = stringResource(R.string.queue_empty_label),
+                                color = Color.White.copy(alpha = 0.7f),
+                                fontSize = 13.sp
+                            )
+                        }
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            itemsIndexed(
+                                items = playbackQueue,
+                                key = { idx, item -> "${idx}_${item.id}" }
+                            ) { idx, item ->
+                                val isCurrent = idx == playbackQueueIndex
+                                val isUpcoming = idx > playbackQueueIndex
+                                var rowFocused by remember { mutableStateOf(false) }
+
+                                Surface(
+                                    color = when {
+                                        isCurrent -> RetroGold.copy(alpha = 0.18f)
+                                        rowFocused -> CinemaSurfaceVariant
+                                        else -> CinemaSurface
+                                    },
+                                    shape = RoundedCornerShape(12.dp),
+                                    border = androidx.compose.foundation.BorderStroke(
+                                        width = if (isCurrent || rowFocused) 1.5.dp else 1.dp,
+                                        color = when {
+                                            rowFocused -> Color.White
+                                            isCurrent -> RetroGold
+                                            else -> CinemaBorder
+                                        }
+                                    ),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .onFocusChanged { rowFocused = it.isFocused }
+                                        .testTag("player_queue_item_$idx")
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable(enabled = !isLiveTvMode && !isCurrent) {
+                                                onJumpToQueueIndex(idx)
+                                                lastInteractionTime = System.currentTimeMillis()
+                                            }
+                                            .padding(start = 10.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        AsyncImage(
+                                            model = item.thumbnailUrl,
+                                            contentDescription = item.title,
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier
+                                                .size(width = 56.dp, height = 36.dp)
+                                                .clip(RoundedCornerShape(6.dp))
+                                        )
+
+                                        Spacer(modifier = Modifier.width(10.dp))
+
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            if (isCurrent) {
+                                                Text(
+                                                    text = stringResource(R.string.queue_now_playing_badge),
+                                                    color = RetroGold,
+                                                    fontSize = 9.5.sp,
+                                                    fontWeight = FontWeight.ExtraBold,
+                                                    letterSpacing = 0.6.sp
+                                                )
+                                            }
+                                            Text(
+                                                text = item.title,
+                                                color = if (idx < playbackQueueIndex) Color.White.copy(alpha = 0.6f) else Color.White,
+                                                fontSize = 12.5.sp,
+                                                fontWeight = if (isCurrent) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Text(
+                                                text = "${item.year} • ${item.runtime}",
+                                                color = RetroCream.copy(alpha = 0.65f),
+                                                fontSize = 10.5.sp,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+
+                                        if (!isLiveTvMode && isUpcoming) {
+                                            if (idx > playbackQueueIndex + 1) {
+                                                IconButton(
+                                                    onClick = {
+                                                        onMoveQueueItem(idx, idx - 1)
+                                                        lastInteractionTime = System.currentTimeMillis()
+                                                    },
+                                                    modifier = Modifier
+                                                        .size(48.dp)
+                                                        .testTag("player_queue_up_$idx")
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Default.ArrowUpward,
+                                                        contentDescription = stringResource(R.string.playlist_move_up_desc),
+                                                        tint = RetroCream,
+                                                        modifier = Modifier.size(16.dp)
+                                                    )
+                                                }
+                                            }
+                                            if (idx < playbackQueue.lastIndex) {
+                                                IconButton(
+                                                    onClick = {
+                                                        onMoveQueueItem(idx, idx + 1)
+                                                        lastInteractionTime = System.currentTimeMillis()
+                                                    },
+                                                    modifier = Modifier
+                                                        .size(48.dp)
+                                                        .testTag("player_queue_down_$idx")
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Default.ArrowDownward,
+                                                        contentDescription = stringResource(R.string.playlist_move_down_desc),
+                                                        tint = RetroCream,
+                                                        modifier = Modifier.size(16.dp)
+                                                    )
+                                                }
+                                            }
+                                            IconButton(
+                                                onClick = {
+                                                    onRemoveQueueItem(idx)
+                                                    lastInteractionTime = System.currentTimeMillis()
+                                                },
+                                                modifier = Modifier
+                                                    .size(48.dp)
+                                                    .testTag("player_queue_remove_$idx")
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Default.DeleteOutline,
+                                                    contentDescription = stringResource(R.string.queue_remove_item_desc),
+                                                    tint = RetroRuby,
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -1874,3 +2772,10 @@ private fun formatTimeMs(timeMs: Long): String {
     val seconds = totalSeconds % 60
     return String.format("%02d:%02d", minutes, seconds)
 }
+
+internal tailrec fun Context.findHostActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findHostActivity()
+    else -> null
+}
+

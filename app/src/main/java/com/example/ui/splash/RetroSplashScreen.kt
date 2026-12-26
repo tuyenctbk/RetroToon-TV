@@ -509,7 +509,7 @@ fun RetroSplashScreen(
                         }
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
-                            text = "RETROTOON",
+                            text = stringResource(R.string.brand_wordmark_main),
                             color = RetroGold,
                             fontSize = 28.sp,
                             fontWeight = FontWeight.ExtraBold,
@@ -522,7 +522,7 @@ fun RetroSplashScreen(
                             border = BorderStroke(1.dp, RetroGold.copy(alpha = 0.7f))
                         ) {
                             Text(
-                                text = "TV",
+                                text = stringResource(R.string.brand_wordmark_badge),
                                 color = Color.White,
                                 fontSize = 20.sp,
                                 fontWeight = FontWeight.ExtraBold,

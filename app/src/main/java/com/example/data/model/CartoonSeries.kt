@@ -18,7 +18,8 @@ data class CartoonSeries(
 )
 
 /**
- * Canonical classic Public Domain cartoon series definitions and episode-to-series matching.
+ * Dynamic Public Domain cartoon series builder powered by live/cached Archive episodes
+ * and localized Android string resources (zero hardcoded episode counts or fallback image IDs).
  */
 object CartoonSeriesCatalog {
 
@@ -38,10 +39,13 @@ object CartoonSeriesCatalog {
         classicsSciFiList: List<CartoonItem>,
         serialsList: List<CartoonItem>,
         favoriteSeriesIds: Set<String> = emptySet(),
-        context: Context? = null
+        context: Context
     ): List<CartoonSeries> {
         val allPool = (supermanList + popeyeList + bettyList + classicsSciFiList + serialsList).distinctBy { it.id }
 
+        val supermanEpisodes = filterEpisodesForSeries(SERIES_SUPERMAN, allPool).ifEmpty { supermanList }
+        val popeyeEpisodes = filterEpisodesForSeries(SERIES_POPEYE, allPool).ifEmpty { popeyeList }
+        val bettyEpisodes = filterEpisodesForSeries(SERIES_BETTY_BOOP, allPool).ifEmpty { bettyList }
         val looneyEpisodes = filterEpisodesForSeries(SERIES_LOONEY_PD, allPool)
         val casperEpisodes = filterEpisodesForSeries(SERIES_CASPER_FRIENDS, allPool)
         val stoneAgeSciFiEpisodes = filterEpisodesForSeries(SERIES_STONE_AGE_SCIFI, allPool)
@@ -51,118 +55,102 @@ object CartoonSeriesCatalog {
         val definitions = listOf(
             CartoonSeries(
                 id = SERIES_SUPERMAN,
-                title = "Fleischer's Superman",
+                title = context.getString(R.string.series_superman_title),
                 era = "1941–1943",
-                studio = "Fleischer Studios",
+                studio = context.getString(R.string.series_studio_fleischer),
                 categoryKey = "SUPERMAN",
-                description = context?.getString(R.string.series_superman_desc)
-                    ?: "Academy Award-nominated Technicolor superhero adventures featuring pioneering rotoscoped animation.",
-                thumbnailUrl = supermanList.firstOrNull()?.thumbnailUrl
-                    ?: "https://archive.org/services/img/superman_the_mechanical_monsters",
-                episodeCount = supermanList.size.coerceAtLeast(8),
+                description = context.getString(R.string.series_superman_desc),
+                thumbnailUrl = supermanEpisodes.firstOrNull()?.thumbnailUrl.orEmpty(),
+                episodeCount = supermanEpisodes.size,
                 accentHex = 0xFFE63946,
                 isFavorite = favoriteSeriesIds.contains(SERIES_SUPERMAN)
             ),
             CartoonSeries(
                 id = SERIES_POPEYE,
-                title = "Popeye the Sailor",
+                title = context.getString(R.string.series_popeye_title),
                 era = "1933–1957",
-                studio = "Fleischer / Famous Studios",
+                studio = context.getString(R.string.series_studio_fleischer_famous),
                 categoryKey = "POPEYE",
-                description = context?.getString(R.string.series_popeye_desc)
-                    ?: "Spinach-fueled maritime brawls, Olive Oyl rescues, and classic golden-age physical comedy.",
-                thumbnailUrl = popeyeList.firstOrNull()?.thumbnailUrl
-                    ?: "https://archive.org/services/img/popeye_patriotic_popeye",
-                episodeCount = popeyeList.size.coerceAtLeast(4),
+                description = context.getString(R.string.series_popeye_desc),
+                thumbnailUrl = popeyeEpisodes.firstOrNull()?.thumbnailUrl.orEmpty(),
+                episodeCount = popeyeEpisodes.size,
                 accentHex = 0xFFFFC857,
                 isFavorite = favoriteSeriesIds.contains(SERIES_POPEYE)
             ),
             CartoonSeries(
                 id = SERIES_BETTY_BOOP,
-                title = "Betty Boop",
+                title = context.getString(R.string.series_betty_title),
                 era = "1932–1939",
-                studio = "Fleischer Studios",
+                studio = context.getString(R.string.series_studio_fleischer),
                 categoryKey = "BETTY",
-                description = context?.getString(R.string.series_betty_desc)
-                    ?: "Jazz-age surrealist animation featuring Cab Calloway, rotoscoped dance, and timeless musical shorts.",
-                thumbnailUrl = bettyList.firstOrNull()?.thumbnailUrl
-                    ?: "https://archive.org/services/img/Betty_Boop_Poor_Cinderella_1934",
-                episodeCount = bettyList.size.coerceAtLeast(4),
+                description = context.getString(R.string.series_betty_desc),
+                thumbnailUrl = bettyEpisodes.firstOrNull()?.thumbnailUrl.orEmpty(),
+                episodeCount = bettyEpisodes.size,
                 accentHex = 0xFFC084FC,
                 isFavorite = favoriteSeriesIds.contains(SERIES_BETTY_BOOP)
             ),
             CartoonSeries(
                 id = SERIES_LOONEY_PD,
-                title = "Golden Age Merrie Melodies",
+                title = context.getString(R.string.series_looney_title),
                 era = "1941–1945",
-                studio = "Leon Schlesinger / Classic PD",
+                studio = context.getString(R.string.series_studio_schlesinger),
                 categoryKey = "SLAPSTICK",
-                description = context?.getString(R.string.series_looney_desc)
-                    ?: "Classic public-domain golden-age chase cartoons, witty rabbits, daffy antics, and musical gags.",
-                thumbnailUrl = looneyEpisodes.firstOrNull()?.thumbnailUrl
-                    ?: "https://archive.org/services/img/a_tale_of_two_kitties",
-                episodeCount = looneyEpisodes.size.coerceAtLeast(4),
+                description = context.getString(R.string.series_looney_desc),
+                thumbnailUrl = looneyEpisodes.firstOrNull()?.thumbnailUrl.orEmpty(),
+                episodeCount = looneyEpisodes.size,
                 accentHex = 0xFF38BDF8,
                 isFavorite = favoriteSeriesIds.contains(SERIES_LOONEY_PD)
             ),
             CartoonSeries(
                 id = SERIES_CASPER_FRIENDS,
-                title = "Casper & Herman & Katnip",
+                title = context.getString(R.string.series_casper_title),
                 era = "1945–1955",
-                studio = "Famous Studios",
+                studio = context.getString(R.string.series_studio_famous),
                 categoryKey = "SLAPSTICK",
-                description = context?.getString(R.string.series_casper_desc)
-                    ?: "Heartwarming debut of Casper the Friendly Ghost plus classic cat-and-mouse slapstick duels.",
-                thumbnailUrl = casperEpisodes.firstOrNull()?.thumbnailUrl
-                    ?: "https://archive.org/services/img/casper_the_friendly_ghost_1945",
-                episodeCount = casperEpisodes.size.coerceAtLeast(2),
+                description = context.getString(R.string.series_casper_desc),
+                thumbnailUrl = casperEpisodes.firstOrNull()?.thumbnailUrl.orEmpty(),
+                episodeCount = casperEpisodes.size,
                 accentHex = 0xFF2A9D8F,
                 isFavorite = favoriteSeriesIds.contains(SERIES_CASPER_FRIENDS)
             ),
             CartoonSeries(
                 id = SERIES_STONE_AGE_SCIFI,
-                title = "Stone Age & Colonel Bleep",
+                title = context.getString(R.string.series_stone_age_title),
                 era = "1940–1957",
-                studio = "Fleischer / Soundac",
+                studio = context.getString(R.string.series_studio_fleischer_soundac),
                 categoryKey = "SLAPSTICK",
-                description = context?.getString(R.string.series_stone_age_desc)
-                    ?: "Prehistoric dinosaur hotels and TV's very first color retro-futuristic space cartoon adventures.",
-                thumbnailUrl = stoneAgeSciFiEpisodes.firstOrNull()?.thumbnailUrl
-                    ?: "https://archive.org/services/img/granite_hotel",
-                episodeCount = stoneAgeSciFiEpisodes.size.coerceAtLeast(2),
+                description = context.getString(R.string.series_stone_age_desc),
+                thumbnailUrl = stoneAgeSciFiEpisodes.firstOrNull()?.thumbnailUrl.orEmpty(),
+                episodeCount = stoneAgeSciFiEpisodes.size,
                 accentHex = 0xFFF59E0B,
                 isFavorite = favoriteSeriesIds.contains(SERIES_STONE_AGE_SCIFI)
             ),
             CartoonSeries(
                 id = SERIES_FELIX_CAT,
-                title = "Felix the Cat",
+                title = context.getString(R.string.series_felix_title),
                 era = "1936",
-                studio = "Van Beuren Studios",
+                studio = context.getString(R.string.series_studio_van_beuren),
                 categoryKey = "SERIALS",
-                description = context?.getString(R.string.series_felix_desc)
-                    ?: "Vivid early Technicolor musical fairy tales starring animation's first international feline superstar.",
-                thumbnailUrl = felixEpisodes.firstOrNull()?.thumbnailUrl
-                    ?: "https://archive.org/services/img/felix_the_cat_the_goos_that_laid_the_golden_egg",
-                episodeCount = felixEpisodes.size.coerceAtLeast(2),
+                description = context.getString(R.string.series_felix_desc),
+                thumbnailUrl = felixEpisodes.firstOrNull()?.thumbnailUrl.orEmpty(),
+                episodeCount = felixEpisodes.size,
                 accentHex = 0xFFFB7185,
                 isFavorite = favoriteSeriesIds.contains(SERIES_FELIX_CAT)
             ),
             CartoonSeries(
                 id = SERIES_CLASSIC_SLAPSTICK,
-                title = "Keaton & Three Stooges",
+                title = context.getString(R.string.series_keaton_title),
                 era = "1922–1936",
-                studio = "Classic Comedy Serials",
+                studio = context.getString(R.string.series_studio_comedy_serials),
                 categoryKey = "SERIALS",
-                description = context?.getString(R.string.series_keaton_desc)
-                    ?: "Legendary slapstick chase comedies and courtroom chaos from cinema's greatest physical comedians.",
-                thumbnailUrl = slapstickEpisodes.firstOrNull()?.thumbnailUrl
-                    ?: "https://archive.org/services/img/CopsbusterKeaton",
-                episodeCount = slapstickEpisodes.size.coerceAtLeast(2),
+                description = context.getString(R.string.series_keaton_desc),
+                thumbnailUrl = slapstickEpisodes.firstOrNull()?.thumbnailUrl.orEmpty(),
+                episodeCount = slapstickEpisodes.size,
                 accentHex = 0xFF60A5FA,
                 isFavorite = favoriteSeriesIds.contains(SERIES_CLASSIC_SLAPSTICK)
             )
         )
-        return definitions
+        return definitions.filter { it.episodeCount > 0 || it.isFavorite }
     }
 
     fun filterEpisodesForSeries(seriesId: String, allItems: List<CartoonItem>): List<CartoonItem> {
@@ -211,9 +199,6 @@ object CartoonSeriesCatalog {
         }
     }
 
-    /**
-     * Resolves which canonical CartoonSeries a given CartoonItem belongs to (for one-tap "Follow Series" in Detail Dialog).
-     */
     fun resolveSeriesForItem(item: CartoonItem, allSeries: List<CartoonSeries>): CartoonSeries? {
         val text = "${item.id} ${item.title} ${item.category} ${item.creator}".lowercase()
         val targetId = when {

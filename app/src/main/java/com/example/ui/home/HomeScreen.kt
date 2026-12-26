@@ -52,25 +52,34 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Anchor
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.DownloadDone
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.OfflinePin
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.AddCircleOutline
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material.icons.filled.VolunteerActivism
+import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
@@ -88,6 +97,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.example.R
@@ -119,12 +129,22 @@ import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.Public
 import com.example.data.live.LiveTvChannel
 import com.example.data.live.PublicDomainSuggestion
+import com.example.data.local.CustomPlaylistWithItems
+import com.example.data.local.DownloadedCartoonEntity
 import com.example.data.model.CartoonItem
+import com.example.data.settings.SearchSortOption
 import com.example.data.model.CartoonSeries
+import com.example.data.repository.CartoonRepository
+import com.example.data.settings.KidsSafeSettings
+import com.example.data.settings.SleepTimerMode
 import com.example.ui.UiState
+import com.example.ui.downloads.DownloadsScreen
+import com.example.ui.family.KidsModeHeaderBadge
 import com.example.ui.favorites.CartoonSeriesCard
 import com.example.ui.favorites.MyFavoritesScreen
 import com.example.ui.live.LiveTvGuideScreen
+import com.example.ui.playlists.CustomPlaylistsSection
+import com.example.ui.playlists.SmartPlaylistsSection
 import com.example.ui.theme.CinemaBlack
 import com.example.ui.theme.CinemaBorder
 import com.example.ui.theme.CinemaDark
@@ -155,12 +175,35 @@ fun HomeScreen(
     onShufflePlay: () -> Unit = {},
     onOpenDonation: () -> Unit = {},
     onDismissDonationBanner: () -> Unit = {},
+    onRetryLoadCatalog: () -> Unit = {},
+    onPlayOfflineDownload: (DownloadedCartoonEntity) -> Unit = {},
+    onPlayOfflineMarathon: () -> Unit = {},
+    onRetryDownload: (DownloadedCartoonEntity) -> Unit = {},
+    onCancelDownload: (DownloadedCartoonEntity) -> Unit = {},
+    onDeleteDownload: (DownloadedCartoonEntity) -> Unit = {},
+    onOpenSettings: () -> Unit = {},
+    onDecadeFilterSelected: (String) -> Unit = {},
+    onStudioFilterSelected: (String) -> Unit = {},
+    onClearDiscoveryFilters: () -> Unit = {},
+    onLoadMoreSection: (String) -> Unit = {},
+    onOpenPlaylist: (CustomPlaylistWithItems) -> Unit = {},
+    onPlayPlaylist: (CustomPlaylistWithItems) -> Unit = {},
+    onCreatePlaylist: () -> Unit = {},
+    onQuickCreatePresetPlaylist: (String, String) -> Unit = { _, _ -> },
+    onSubmitSearchHistory: (String) -> Unit = {},
+    onRemoveSearchHistory: (String) -> Unit = {},
+    onClearSearchHistory: () -> Unit = {},
+    onSearchSortChanged: (SearchSortOption) -> Unit = {},
+    onSearchDecadeChanged: (String) -> Unit = {},
+    onSearchStudioChanged: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    // TV Remote & Mobile Back navigation: return to Featured Home tab or clear active Category filter before exiting app
-    BackHandler(enabled = uiState.currentTab != "home" || uiState.categoryFilter != "ALL") {
+    // TV Remote & Mobile Back navigation: return to Featured Home tab or clear active filters before exiting app
+    BackHandler(enabled = uiState.currentTab != "home" || uiState.categoryFilter != "ALL" || uiState.hasActiveDiscoveryFilter) {
         if (uiState.currentTab != "home") {
             onTabSelected("home")
+        } else if (uiState.hasActiveDiscoveryFilter) {
+            onClearDiscoveryFilters()
         } else if (uiState.categoryFilter != "ALL") {
             onCategoryFilterSelected("ALL")
         }
@@ -186,10 +229,14 @@ fun HomeScreen(
             RetroMarqueeHeader(
                 activeTab = uiState.currentTab,
                 watchlistCount = uiState.totalFavoritesCount,
+                downloadsCount = uiState.completedDownloadsCount,
                 isWideScreen = isWideScreen,
                 isSupporter = uiState.isSupporter,
+                isSleepTimerActive = uiState.sleepTimerMode != SleepTimerMode.OFF,
+                kidsSafeSettings = uiState.kidsSafeSettings,
                 onTabSelected = onTabSelected,
-                onOpenDonation = onOpenDonation
+                onOpenDonation = onOpenDonation,
+                onOpenSettings = onOpenSettings
             )
 
             // Top-Level Instant Search Bar (shown on mobile portrait when not on Search tab; on TV/wide screens the Header Search pill is used to avoid D-Pad keyboard traps)
@@ -289,14 +336,25 @@ fun HomeScreen(
                                 onRemoveRecentlyWatched = onRemoveRecentlyWatched,
                                 onShufflePlay = onShufflePlay,
                                 onOpenDonation = onOpenDonation,
-                                onDismissDonationBanner = onDismissDonationBanner
+                                onDismissDonationBanner = onDismissDonationBanner,
+                                onRetryLoadCatalog = onRetryLoadCatalog,
+                                onOpenDownloads = { onTabSelected("downloads") },
+                                onDecadeFilterSelected = onDecadeFilterSelected,
+                                onStudioFilterSelected = onStudioFilterSelected,
+                                onClearDiscoveryFilters = onClearDiscoveryFilters,
+                                onLoadMoreSection = onLoadMoreSection,
+                                onOpenPlaylist = onOpenPlaylist,
+                                onPlayPlaylist = onPlayPlaylist,
+                                onCreatePlaylist = onCreatePlaylist
                             )
                         }
                         "live" -> {
                             LiveTvGuideScreen(
                                 channels = uiState.liveChannels,
                                 isWideScreen = isWideScreen,
-                                onTuneChannel = onTuneLiveChannel
+                                onTuneChannel = onTuneLiveChannel,
+                                isLoading = uiState.isLoading,
+                                onRetry = onRetryLoadCatalog
                             )
                         }
                         "search" -> {
@@ -304,9 +362,19 @@ fun HomeScreen(
                                 searchQuery = uiState.searchQuery,
                                 searchResults = uiState.searchResults,
                                 searchFallbackSuggestion = uiState.searchFallbackSuggestion,
+                                recentSearches = uiState.recentSearches,
+                                searchSortOption = uiState.searchSortOption,
+                                searchDecadeFilter = uiState.searchDecadeFilter,
+                                searchStudioFilter = uiState.searchStudioFilter,
                                 isSearching = uiState.isSearching,
                                 isWideScreen = isWideScreen,
                                 onQueryChange = onSearchQueryChanged,
+                                onSubmitHistory = onSubmitSearchHistory,
+                                onRemoveHistory = onRemoveSearchHistory,
+                                onClearHistory = onClearSearchHistory,
+                                onSortChange = onSearchSortChanged,
+                                onDecadeFilterChange = onSearchDecadeChanged,
+                                onStudioFilterChange = onSearchStudioChanged,
                                 onPlay = onPlay,
                                 onSelectDetail = onSelectDetail,
                                 onToggleWatchlist = onToggleWatchlist
@@ -320,6 +388,8 @@ fun HomeScreen(
                                 favoriteSeries = uiState.favoriteSeries,
                                 recommendedSeries = recommendedSeries,
                                 savedEpisodes = uiState.watchlistItems,
+                                customPlaylists = uiState.customPlaylists,
+                                smartPlaylists = uiState.smartPlaylists,
                                 isWideScreen = isWideScreen,
                                 onOpenSeries = onOpenSeries,
                                 onPlaySeriesMarathon = onPlaySeriesMarathon,
@@ -328,7 +398,25 @@ fun HomeScreen(
                                 onSelectDetail = onSelectDetail,
                                 onToggleWatchlist = onToggleWatchlist,
                                 onPlayFavoritesMarathon = onPlayFavoritesMarathon,
+                                onOpenPlaylist = onOpenPlaylist,
+                                onPlayPlaylist = onPlayPlaylist,
+                                onCreatePlaylist = onCreatePlaylist,
+                                onQuickCreatePresetPlaylist = onQuickCreatePresetPlaylist,
                                 onExploreClick = { onTabSelected("home") }
+                            )
+                        }
+                        "downloads" -> {
+                            DownloadsScreen(
+                                downloads = uiState.downloadedItems,
+                                isWideScreen = isWideScreen,
+                                wifiOnlyDownloads = uiState.wifiOnlyDownloads,
+                                downloadStorageCapMb = uiState.downloadStorageCapMb,
+                                onPlayOffline = onPlayOfflineDownload,
+                                onPlayOfflineMarathon = onPlayOfflineMarathon,
+                                onRetryDownload = onRetryDownload,
+                                onCancelDownload = onCancelDownload,
+                                onDeleteDownload = onDeleteDownload,
+                                onBrowseClick = { onTabSelected("home") }
                             )
                         }
                     }
@@ -340,6 +428,7 @@ fun HomeScreen(
                 RetroBottomNavBar(
                     activeTab = uiState.currentTab,
                     watchlistCount = uiState.totalFavoritesCount,
+                    downloadsCount = uiState.completedDownloadsCount,
                     onTabSelected = onTabSelected
                 )
             }
@@ -351,10 +440,14 @@ fun HomeScreen(
 fun RetroMarqueeHeader(
     activeTab: String,
     watchlistCount: Int,
+    downloadsCount: Int = 0,
     isWideScreen: Boolean,
     isSupporter: Boolean = false,
+    isSleepTimerActive: Boolean = false,
+    kidsSafeSettings: KidsSafeSettings = KidsSafeSettings(),
     onTabSelected: (String) -> Unit,
-    onOpenDonation: () -> Unit = {}
+    onOpenDonation: () -> Unit = {},
+    onOpenSettings: () -> Unit = {}
 ) {
     Surface(
         color = CinemaDark,
@@ -399,7 +492,7 @@ fun RetroMarqueeHeader(
                 Column(modifier = Modifier.weight(1f, fill = false)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = "RETROTOON",
+                            text = stringResource(R.string.brand_wordmark_main),
                             color = RetroGold,
                             fontSize = if (isWideScreen) 19.sp else 15.sp,
                             fontWeight = FontWeight.ExtraBold,
@@ -409,7 +502,7 @@ fun RetroMarqueeHeader(
                         )
                         Spacer(modifier = Modifier.width(3.dp))
                         Text(
-                            text = "TV",
+                            text = stringResource(R.string.brand_wordmark_badge),
                             color = RetroRuby,
                             fontSize = if (isWideScreen) 19.sp else 15.sp,
                             fontWeight = FontWeight.ExtraBold,
@@ -469,7 +562,20 @@ fun RetroMarqueeHeader(
                         tag = "nav_watchlist_tab"
                     )
 
-                    if (isSupporter) {
+                    NavPillButton(
+                        title = if (downloadsCount > 0) "${stringResource(R.string.nav_downloads)} ($downloadsCount)" else stringResource(R.string.nav_downloads),
+                        icon = Icons.Default.OfflinePin,
+                        selected = activeTab == "downloads",
+                        onClick = { onTabSelected("downloads") },
+                        tag = "nav_downloads_tab"
+                    )
+
+                    if (kidsSafeSettings.isEnabled) {
+                        KidsModeHeaderBadge(
+                            settings = kidsSafeSettings,
+                            onClick = onOpenSettings
+                        )
+                    } else if (isSupporter) {
                         Surface(
                             color = RetroGold.copy(alpha = 0.15f),
                             shape = RoundedCornerShape(16.dp),
@@ -511,6 +617,12 @@ fun RetroMarqueeHeader(
                             )
                         }
                     }
+
+                    // Settings Hub Header Button (TV / Wide Screen)
+                    HeaderSettingsIconButton(
+                        isSleepTimerActive = isSleepTimerActive,
+                        onClick = onOpenSettings
+                    )
                 }
             } else {
                 // Compact mobile header quick actions (all >= 48dp touch targets)
@@ -518,20 +630,30 @@ fun RetroMarqueeHeader(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    if (isSupporter) {
+                    if (kidsSafeSettings.isEnabled) {
+                        KidsModeHeaderBadge(
+                            settings = kidsSafeSettings,
+                            onClick = onOpenSettings
+                        )
+                    } else if (isSupporter) {
                         Surface(
                             color = RetroGold.copy(alpha = 0.2f),
                             shape = RoundedCornerShape(12.dp),
                             border = androidx.compose.foundation.BorderStroke(1.dp, RetroGold),
-                            modifier = Modifier.clickable { onOpenDonation() }
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .clickable { onOpenDonation() }
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 5.dp)
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.padding(horizontal = 10.dp)
                             ) {
-                                Icon(imageVector = Icons.Default.Star, contentDescription = null, tint = RetroGold, modifier = Modifier.size(13.dp))
-                                Spacer(modifier = Modifier.width(3.dp))
-                                Text("★", color = RetroGold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                Icon(
+                                    imageVector = Icons.Default.Star,
+                                    contentDescription = stringResource(R.string.supporter_badge),
+                                    tint = RetroGold,
+                                    modifier = Modifier.size(16.dp)
+                                )
                             }
                         }
                     } else {
@@ -622,8 +744,68 @@ fun RetroMarqueeHeader(
                             )
                         }
                     }
+
+                    // Settings Hub Header Button (Compact Mobile)
+                    HeaderSettingsIconButton(
+                        isSleepTimerActive = isSleepTimerActive,
+                        onClick = onOpenSettings
+                    )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun HeaderSettingsIconButton(
+    isSleepTimerActive: Boolean,
+    onClick: () -> Unit
+) {
+    var settingsFocused by remember { mutableStateOf(false) }
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier
+            .size(48.dp)
+            .onFocusChanged { settingsFocused = it.isFocused }
+            .padding(4.dp)
+            .background(
+                when {
+                    settingsFocused -> RetroGold
+                    isSleepTimerActive -> RetroGold.copy(alpha = 0.2f)
+                    else -> CinemaSurfaceVariant
+                },
+                CircleShape
+            )
+            .then(
+                if (settingsFocused) Modifier.border(2.dp, Color.White, CircleShape)
+                else if (isSleepTimerActive) Modifier.border(1.dp, RetroGold, CircleShape)
+                else Modifier
+            )
+            .testTag("nav_settings_header_button")
+    ) {
+        if (isSleepTimerActive) {
+            BadgedBox(
+                badge = {
+                    Badge(
+                        containerColor = RetroGold,
+                        modifier = Modifier.size(8.dp)
+                    )
+                }
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Settings,
+                    contentDescription = stringResource(R.string.settings_title),
+                    tint = if (settingsFocused) CinemaBlack else RetroGold,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        } else {
+            Icon(
+                imageVector = Icons.Default.Settings,
+                contentDescription = stringResource(R.string.settings_title),
+                tint = if (settingsFocused) CinemaBlack else Color.White,
+                modifier = Modifier.size(20.dp)
+            )
         }
     }
 }
@@ -632,6 +814,7 @@ fun RetroMarqueeHeader(
 fun RetroBottomNavBar(
     activeTab: String,
     watchlistCount: Int,
+    downloadsCount: Int = 0,
     onTabSelected: (String) -> Unit
 ) {
     Surface(
@@ -792,6 +975,59 @@ fun RetroBottomNavBar(
                 ),
                 modifier = Modifier.testTag("nav_watchlist_tab")
             )
+
+            NavigationBarItem(
+                selected = activeTab == "downloads",
+                onClick = { onTabSelected("downloads") },
+                icon = {
+                    if (downloadsCount > 0) {
+                        BadgedBox(
+                            badge = {
+                                Badge(
+                                    containerColor = Color(0xFF2E7D32),
+                                    contentColor = Color.White
+                                ) {
+                                    Text(
+                                        text = downloadsCount.toString(),
+                                        fontSize = 9.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.DownloadDone,
+                                contentDescription = stringResource(R.string.nav_downloads),
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                    } else {
+                        Icon(
+                            imageVector = Icons.Default.OfflinePin,
+                            contentDescription = stringResource(R.string.nav_downloads),
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                },
+                label = {
+                    Text(
+                        text = stringResource(R.string.nav_downloads),
+                        fontSize = 11.sp,
+                        fontWeight = if (activeTab == "downloads") FontWeight.Bold else FontWeight.Medium,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = CinemaBlack,
+                    selectedTextColor = RetroGold,
+                    indicatorColor = RetroGold,
+                    unselectedIconColor = Color.White.copy(alpha = 0.65f),
+                    unselectedTextColor = Color.White.copy(alpha = 0.65f)
+                ),
+                modifier = Modifier.testTag("nav_downloads_tab")
+            )
         }
     }
 }
@@ -878,7 +1114,16 @@ fun HomeCatalogView(
     onRemoveRecentlyWatched: (String) -> Unit = {},
     onShufflePlay: () -> Unit = {},
     onOpenDonation: () -> Unit = {},
-    onDismissDonationBanner: () -> Unit = {}
+    onDismissDonationBanner: () -> Unit = {},
+    onRetryLoadCatalog: () -> Unit = {},
+    onOpenDownloads: () -> Unit = {},
+    onDecadeFilterSelected: (String) -> Unit = {},
+    onStudioFilterSelected: (String) -> Unit = {},
+    onClearDiscoveryFilters: () -> Unit = {},
+    onLoadMoreSection: (String) -> Unit = {},
+    onOpenPlaylist: (CustomPlaylistWithItems) -> Unit = {},
+    onPlayPlaylist: (CustomPlaylistWithItems) -> Unit = {},
+    onCreatePlaylist: () -> Unit = {}
 ) {
     val categories = remember {
         listOf(
@@ -893,13 +1138,38 @@ fun HomeCatalogView(
         )
     }
 
-    val vintageList = remember(uiState.featuredList, uiState.supermanList, uiState.classicsSciFiList, uiState.popeyeList, uiState.bettyList, uiState.serialsList) {
-        (uiState.featuredList + uiState.supermanList + uiState.classicsSciFiList + uiState.popeyeList + uiState.bettyList + uiState.serialsList)
-            .distinctBy { it.id }
-            .filter { item ->
-                val yearNum = item.year.filter { it.isDigit() }.toIntOrNull() ?: 1950
-                yearNum < 1940
+    val allCatalogPool = remember(
+        uiState.featuredList,
+        uiState.supermanList,
+        uiState.classicsSciFiList,
+        uiState.popeyeList,
+        uiState.bettyList,
+        uiState.serialsList
+    ) {
+        (uiState.featuredList +
+            uiState.supermanList +
+            uiState.classicsSciFiList +
+            uiState.popeyeList +
+            uiState.bettyList +
+            uiState.serialsList).distinctBy { it.id }
+    }
+
+    val discoveryFilteredItems = remember(allCatalogPool, uiState.decadeFilter, uiState.studioFilter) {
+        if (uiState.decadeFilter == "ALL" && uiState.studioFilter == "ALL") {
+            emptyList()
+        } else {
+            allCatalogPool.filter { item ->
+                matchesDecadeFilter(item, uiState.decadeFilter) &&
+                    matchesStudioFilter(item, uiState.studioFilter)
             }
+        }
+    }
+
+    val vintageList = remember(allCatalogPool) {
+        allCatalogPool.filter { item ->
+            val yearNum = item.year.filter { it.isDigit() }.toIntOrNull() ?: 1950
+            yearNum < 1940
+        }
     }
 
     val cartoonsList = remember(uiState.supermanList, uiState.classicsSciFiList, uiState.popeyeList, uiState.bettyList) {
@@ -908,7 +1178,7 @@ fun HomeCatalogView(
 
     fun getCategoryCount(key: String): Int {
         return when (key) {
-            "ALL" -> (uiState.featuredList + uiState.supermanList + uiState.classicsSciFiList + uiState.popeyeList + uiState.bettyList + uiState.serialsList).distinctBy { it.id }.size
+            "ALL" -> allCatalogPool.size
             "SLAPSTICK" -> uiState.classicsSciFiList.size
             "CARTOONS" -> cartoonsList.size
             "SERIALS" -> uiState.serialsList.size
@@ -926,6 +1196,116 @@ fun HomeCatalogView(
             .testTag("catalog_lazy_column"),
         contentPadding = PaddingValues(bottom = 48.dp)
     ) {
+        // Live Catalog Loading or Offline Empty State (zero hardcoded fallback lists)
+        if (!uiState.hasAnyCatalogContent) {
+            item {
+                Surface(
+                    color = CinemaDark,
+                    shape = RoundedCornerShape(16.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, RetroGold.copy(alpha = 0.35f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = if (isWideScreen) 28.dp else 16.dp, vertical = 20.dp)
+                        .testTag(if (uiState.isLoading) "catalog_loading_state" else "catalog_offline_empty_state")
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 24.dp, vertical = 32.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        if (uiState.isLoading) {
+                            CircularProgressIndicator(
+                                color = RetroGold,
+                                strokeWidth = 3.dp,
+                                modifier = Modifier.size(40.dp)
+                            )
+                            Text(
+                                text = stringResource(R.string.loading_archive_catalog),
+                                color = RetroCream,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Default.WifiOff,
+                                contentDescription = null,
+                                tint = RetroGold,
+                                modifier = Modifier.size(42.dp)
+                            )
+                            Text(
+                                text = stringResource(R.string.offline_catalog_title),
+                                color = Color.White,
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Bold,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                            )
+                            Text(
+                                text = stringResource(R.string.offline_catalog_subtitle),
+                                color = Color.White.copy(alpha = 0.75f),
+                                fontSize = 13.5.sp,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                            )
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                var retryFocused by remember { mutableStateOf(false) }
+                                Button(
+                                    onClick = onRetryLoadCatalog,
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = RetroGold,
+                                        contentColor = CinemaBlack
+                                    ),
+                                    border = if (retryFocused) androidx.compose.foundation.BorderStroke(2.dp, Color.White) else null,
+                                    shape = RoundedCornerShape(10.dp),
+                                    modifier = Modifier
+                                        .heightIn(min = 48.dp)
+                                        .onFocusChanged { retryFocused = it.isFocused }
+                                        .testTag("retry_catalog_button")
+                                ) {
+                                    Icon(imageVector = Icons.Default.Refresh, contentDescription = null)
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = stringResource(R.string.retry_connection),
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+
+                                if (uiState.completedDownloadsCount > 0) {
+                                    var offlineBtnFocused by remember { mutableStateOf(false) }
+                                    OutlinedButton(
+                                        onClick = onOpenDownloads,
+                                        colors = ButtonDefaults.outlinedButtonColors(
+                                            contentColor = RetroGold
+                                        ),
+                                        border = androidx.compose.foundation.BorderStroke(
+                                            width = if (offlineBtnFocused) 2.dp else 1.dp,
+                                            color = if (offlineBtnFocused) Color.White else RetroGold
+                                        ),
+                                        shape = RoundedCornerShape(10.dp),
+                                        modifier = Modifier
+                                            .heightIn(min = 48.dp)
+                                            .onFocusChanged { offlineBtnFocused = it.isFocused }
+                                            .testTag("open_offline_downloads_button")
+                                    ) {
+                                        Icon(imageVector = Icons.Default.OfflinePin, contentDescription = null)
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text(
+                                            text = stringResource(R.string.open_offline_downloads),
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         // Hero Featured Billboard (shown on ALL or when not filtering out hero)
         if (uiState.categoryFilter == "ALL") {
             uiState.heroItem?.let { hero ->
@@ -945,7 +1325,7 @@ fun HomeCatalogView(
         }
 
         // Home Screen Compact Donation Banner (Triggers after verified satisfaction)
-        if (uiState.showHomeDonationBanner) {
+        if (uiState.showHomeDonationBanner && !uiState.kidsSafeSettings.isEnabled) {
             item {
                 HomeDonationBanner(
                     onSupportClick = onOpenDonation,
@@ -1114,6 +1494,76 @@ fun HomeCatalogView(
             }
         }
 
+        // Decade & Studio Explorer Filter Row
+        if (uiState.hasAnyCatalogContent) {
+            item {
+                DecadeStudioExplorerRow(
+                    selectedDecade = uiState.decadeFilter,
+                    selectedStudio = uiState.studioFilter,
+                    isWideScreen = isWideScreen,
+                    onSelectDecade = onDecadeFilterSelected,
+                    onSelectStudio = onStudioFilterSelected,
+                    onClearFilters = onClearDiscoveryFilters
+                )
+            }
+
+            if (uiState.hasActiveDiscoveryFilter) {
+                item {
+                    val activeFilterDesc = buildDiscoveryFilterLabel(
+                        decade = uiState.decadeFilter,
+                        studio = uiState.studioFilter
+                    )
+                    if (discoveryFilteredItems.isNotEmpty()) {
+                        CartoonCarouselRow(
+                            title = stringResource(R.string.explorer_matching_results, activeFilterDesc),
+                            items = discoveryFilteredItems,
+                            isWideScreen = isWideScreen,
+                            onPlay = onPlay,
+                            onSelectDetail = onSelectDetail,
+                            onToggleWatchlist = onToggleWatchlist
+                        )
+                    } else {
+                        Surface(
+                            color = CinemaDark,
+                            shape = RoundedCornerShape(14.dp),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, CinemaBorder),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = if (isWideScreen) 28.dp else 16.dp, vertical = 10.dp)
+                                .testTag("explorer_no_matches_card")
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.explorer_no_matches),
+                                    color = RetroCream.copy(alpha = 0.85f),
+                                    fontSize = 13.sp,
+                                    modifier = Modifier.weight(1f).padding(end = 12.dp)
+                                )
+                                TextButton(
+                                    onClick = onClearDiscoveryFilters,
+                                    colors = ButtonDefaults.textButtonColors(contentColor = RetroGold),
+                                    modifier = Modifier
+                                        .heightIn(min = 48.dp)
+                                        .testTag("explorer_clear_empty_button")
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.category_clear_filter),
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         // Section: Recently Watched / Continue Watching History (from local Room database)
         if (uiState.recentlyWatchedList.isNotEmpty()) {
             item {
@@ -1126,6 +1576,37 @@ fun HomeCatalogView(
                     onClearHistory = onClearRecentlyWatched,
                     onRemoveItem = onRemoveRecentlyWatched
                 )
+            }
+        }
+
+        // Section: Smart Auto-Playlists row on Home
+        if (uiState.smartPlaylists.isNotEmpty() && uiState.categoryFilter == "ALL") {
+            item {
+                Spacer(modifier = Modifier.height(6.dp))
+                SmartPlaylistsSection(
+                    playlists = uiState.smartPlaylists,
+                    isWideScreen = isWideScreen,
+                    onOpenPlaylist = onOpenPlaylist,
+                    onPlayPlaylist = onPlayPlaylist
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+            }
+        }
+
+        // Section: My Custom Playlists quick-access row on Home (when user has playlists)
+        if (uiState.customPlaylists.isNotEmpty() && uiState.categoryFilter == "ALL") {
+            item {
+                Spacer(modifier = Modifier.height(6.dp))
+                CustomPlaylistsSection(
+                    playlists = uiState.customPlaylists,
+                    isWideScreen = isWideScreen,
+                    title = stringResource(R.string.playlists_home_title),
+                    showEmptyState = false,
+                    onOpenPlaylist = onOpenPlaylist,
+                    onPlayPlaylist = onPlayPlaylist,
+                    onCreatePlaylist = onCreatePlaylist
+                )
+                Spacer(modifier = Modifier.height(8.dp))
             }
         }
 
@@ -1289,7 +1770,11 @@ fun HomeCatalogView(
                     isWideScreen = isWideScreen,
                     onPlay = onPlay,
                     onSelectDetail = onSelectDetail,
-                    onToggleWatchlist = onToggleWatchlist
+                    onToggleWatchlist = onToggleWatchlist,
+                    sectionKey = CartoonRepository.SECTION_FEATURED,
+                    isLoadingMore = uiState.loadingMoreSections.contains(CartoonRepository.SECTION_FEATURED),
+                    isExhausted = uiState.exhaustedSections.contains(CartoonRepository.SECTION_FEATURED),
+                    onLoadMore = { onLoadMoreSection(CartoonRepository.SECTION_FEATURED) }
                 )
             }
         }
@@ -1303,7 +1788,11 @@ fun HomeCatalogView(
                     isWideScreen = isWideScreen,
                     onPlay = onPlay,
                     onSelectDetail = onSelectDetail,
-                    onToggleWatchlist = onToggleWatchlist
+                    onToggleWatchlist = onToggleWatchlist,
+                    sectionKey = CartoonRepository.SECTION_CLASSICS_SCIFI,
+                    isLoadingMore = uiState.loadingMoreSections.contains(CartoonRepository.SECTION_CLASSICS_SCIFI),
+                    isExhausted = uiState.exhaustedSections.contains(CartoonRepository.SECTION_CLASSICS_SCIFI),
+                    onLoadMore = { onLoadMoreSection(CartoonRepository.SECTION_CLASSICS_SCIFI) }
                 )
             }
         }
@@ -1331,7 +1820,11 @@ fun HomeCatalogView(
                     isWideScreen = isWideScreen,
                     onPlay = onPlay,
                     onSelectDetail = onSelectDetail,
-                    onToggleWatchlist = onToggleWatchlist
+                    onToggleWatchlist = onToggleWatchlist,
+                    sectionKey = CartoonRepository.SECTION_SUPERMAN,
+                    isLoadingMore = uiState.loadingMoreSections.contains(CartoonRepository.SECTION_SUPERMAN),
+                    isExhausted = uiState.exhaustedSections.contains(CartoonRepository.SECTION_SUPERMAN),
+                    onLoadMore = { onLoadMoreSection(CartoonRepository.SECTION_SUPERMAN) }
                 )
             }
         }
@@ -1345,7 +1838,11 @@ fun HomeCatalogView(
                     isWideScreen = isWideScreen,
                     onPlay = onPlay,
                     onSelectDetail = onSelectDetail,
-                    onToggleWatchlist = onToggleWatchlist
+                    onToggleWatchlist = onToggleWatchlist,
+                    sectionKey = CartoonRepository.SECTION_POPEYE,
+                    isLoadingMore = uiState.loadingMoreSections.contains(CartoonRepository.SECTION_POPEYE),
+                    isExhausted = uiState.exhaustedSections.contains(CartoonRepository.SECTION_POPEYE),
+                    onLoadMore = { onLoadMoreSection(CartoonRepository.SECTION_POPEYE) }
                 )
             }
         }
@@ -1359,7 +1856,11 @@ fun HomeCatalogView(
                     isWideScreen = isWideScreen,
                     onPlay = onPlay,
                     onSelectDetail = onSelectDetail,
-                    onToggleWatchlist = onToggleWatchlist
+                    onToggleWatchlist = onToggleWatchlist,
+                    sectionKey = CartoonRepository.SECTION_BETTY,
+                    isLoadingMore = uiState.loadingMoreSections.contains(CartoonRepository.SECTION_BETTY),
+                    isExhausted = uiState.exhaustedSections.contains(CartoonRepository.SECTION_BETTY),
+                    onLoadMore = { onLoadMoreSection(CartoonRepository.SECTION_BETTY) }
                 )
             }
         }
@@ -1373,7 +1874,11 @@ fun HomeCatalogView(
                     isWideScreen = isWideScreen,
                     onPlay = onPlay,
                     onSelectDetail = onSelectDetail,
-                    onToggleWatchlist = onToggleWatchlist
+                    onToggleWatchlist = onToggleWatchlist,
+                    sectionKey = CartoonRepository.SECTION_SERIALS,
+                    isLoadingMore = uiState.loadingMoreSections.contains(CartoonRepository.SECTION_SERIALS),
+                    isExhausted = uiState.exhaustedSections.contains(CartoonRepository.SECTION_SERIALS),
+                    onLoadMore = { onLoadMoreSection(CartoonRepository.SECTION_SERIALS) }
                 )
             }
         }
@@ -1888,7 +2393,11 @@ fun CartoonCarouselRow(
     isWideScreen: Boolean,
     onPlay: (CartoonItem) -> Unit,
     onSelectDetail: (CartoonItem) -> Unit,
-    onToggleWatchlist: (CartoonItem) -> Unit
+    onToggleWatchlist: (CartoonItem) -> Unit,
+    sectionKey: String? = null,
+    isLoadingMore: Boolean = false,
+    isExhausted: Boolean = false,
+    onLoadMore: (() -> Unit)? = null
 ) {
     Column(modifier = Modifier.padding(top = 22.dp)) {
         Row(
@@ -1935,7 +2444,310 @@ fun CartoonCarouselRow(
                     modifier = Modifier.width(cardWidth)
                 )
             }
+            if (sectionKey != null && onLoadMore != null && !isExhausted) {
+                item(key = "load_more_$sectionKey") {
+                    LoadMoreCarouselCard(
+                        sectionKey = sectionKey,
+                        isLoading = isLoadingMore,
+                        isWideScreen = isWideScreen,
+                        onClick = onLoadMore,
+                        modifier = Modifier.width(if (isWideScreen) 186.dp else 152.dp)
+                    )
+                }
+            }
         }
+    }
+}
+
+@Composable
+private fun LoadMoreCarouselCard(
+    sectionKey: String,
+    isLoading: Boolean,
+    isWideScreen: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var isFocused by remember { mutableStateOf(false) }
+    val scale by animateFloatAsState(
+        targetValue = if (isFocused) 1.06f else 1.0f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
+        label = "load_more_scale"
+    )
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = if (isFocused) RetroGold.copy(alpha = 0.18f) else CinemaDark,
+        border = androidx.compose.foundation.BorderStroke(
+            width = if (isFocused) 2.dp else 1.dp,
+            color = if (isFocused) RetroGold else CinemaBorder
+        ),
+        modifier = modifier
+            .height(if (isWideScreen) 196.dp else 166.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .onFocusChanged { isFocused = it.isFocused }
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(enabled = !isLoading, onClick = onClick)
+            .testTag("load_more_$sectionKey")
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            if (isLoading) {
+                CircularProgressIndicator(
+                    color = RetroGold,
+                    strokeWidth = 2.5.dp,
+                    modifier = Modifier.size(30.dp)
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = stringResource(R.string.loading_more_label),
+                    color = RetroGold,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Default.AddCircleOutline,
+                    contentDescription = stringResource(R.string.load_more_title),
+                    tint = RetroGold,
+                    modifier = Modifier.size(34.dp)
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.load_more_title),
+                    color = Color.White,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = stringResource(R.string.load_more_subtitle),
+                    color = RetroCream.copy(alpha = 0.65f),
+                    fontSize = 11.sp,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DecadeStudioExplorerRow(
+    selectedDecade: String,
+    selectedStudio: String,
+    isWideScreen: Boolean,
+    onSelectDecade: (String) -> Unit,
+    onSelectStudio: (String) -> Unit,
+    onClearFilters: () -> Unit
+) {
+    val decades = remember {
+        listOf(
+            "ALL" to R.string.decade_all,
+            "1920s" to R.string.decade_1920s,
+            "1930s" to R.string.decade_1930s,
+            "1940s" to R.string.decade_1940s,
+            "1950s" to R.string.decade_1950s
+        )
+    }
+    val studios = remember {
+        listOf(
+            "FLEISCHER" to R.string.studio_fleischer,
+            "FAMOUS" to R.string.studio_famous,
+            "SCHLESINGER" to R.string.studio_schlesinger,
+            "VAN_BEUREN" to R.string.studio_van_beuren
+        )
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 4.dp, bottom = 6.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = if (isWideScreen) 28.dp else 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = stringResource(R.string.explorer_decades_label),
+                color = RetroCream.copy(alpha = 0.72f),
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.5.sp
+            )
+            if (selectedDecade != "ALL" || selectedStudio != "ALL") {
+                TextButton(
+                    onClick = onClearFilters,
+                    colors = ButtonDefaults.textButtonColors(contentColor = RetroGold),
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("explorer_clear_filters_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Clear,
+                        contentDescription = null,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = stringResource(R.string.category_clear_filter),
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+        Spacer(modifier = Modifier.height(4.dp))
+        LazyRow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("decade_studio_filter_row"),
+            contentPadding = PaddingValues(horizontal = if (isWideScreen) 28.dp else 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(decades, key = { "decade_${it.first}" }) { (key, labelRes) ->
+                val isSelected = selectedDecade == key && (key != "ALL" || selectedStudio == "ALL")
+                ExplorerPillChip(
+                    label = stringResource(labelRes),
+                    selected = isSelected,
+                    accentColor = RetroGold,
+                    onClick = {
+                        if (key == "ALL") onClearFilters() else onSelectDecade(key)
+                    },
+                    testTag = "decade_chip_${key.lowercase()}"
+                )
+            }
+            items(studios, key = { "studio_${it.first}" }) { (key, labelRes) ->
+                val isSelected = selectedStudio == key
+                ExplorerPillChip(
+                    label = stringResource(labelRes),
+                    selected = isSelected,
+                    accentColor = RetroRuby,
+                    onClick = { onSelectStudio(key) },
+                    testTag = "studio_chip_${key.lowercase()}"
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExplorerPillChip(
+    label: String,
+    selected: Boolean,
+    accentColor: Color,
+    onClick: () -> Unit,
+    testTag: String
+) {
+    var focused by remember { mutableStateOf(false) }
+    val bgColor = when {
+        focused -> RetroGold
+        selected -> accentColor.copy(alpha = 0.24f)
+        else -> CinemaDark
+    }
+    val textColor = when {
+        focused -> CinemaBlack
+        selected -> if (accentColor == RetroRuby) Color.White else RetroGold
+        else -> Color.White.copy(alpha = 0.88f)
+    }
+    val borderColor = when {
+        focused -> Color.White
+        selected -> accentColor
+        else -> CinemaBorder
+    }
+
+    Surface(
+        color = bgColor,
+        shape = RoundedCornerShape(16.dp),
+        border = androidx.compose.foundation.BorderStroke(if (focused || selected) 1.5.dp else 1.dp, borderColor),
+        modifier = Modifier
+            .heightIn(min = 48.dp)
+            .onFocusChanged { focused = it.isFocused }
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .testTag(testTag)
+    ) {
+        Box(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = label,
+                color = textColor,
+                fontSize = 12.sp,
+                fontWeight = if (selected || focused) FontWeight.Bold else FontWeight.Medium,
+                maxLines = 1,
+                softWrap = false
+            )
+        }
+    }
+}
+
+@Composable
+private fun buildDiscoveryFilterLabel(decade: String, studio: String): String {
+    val parts = mutableListOf<String>()
+    when (decade) {
+        "1920s" -> parts.add(stringResource(R.string.decade_1920s))
+        "1930s" -> parts.add(stringResource(R.string.decade_1930s))
+        "1940s" -> parts.add(stringResource(R.string.decade_1940s))
+        "1950s" -> parts.add(stringResource(R.string.decade_1950s))
+    }
+    when (studio) {
+        "FLEISCHER" -> parts.add(stringResource(R.string.studio_fleischer))
+        "FAMOUS" -> parts.add(stringResource(R.string.studio_famous))
+        "SCHLESINGER" -> parts.add(stringResource(R.string.studio_schlesinger))
+        "VAN_BEUREN" -> parts.add(stringResource(R.string.studio_van_beuren))
+    }
+    return parts.joinToString(" • ")
+}
+
+internal fun matchesDecadeFilter(item: CartoonItem, decade: String): Boolean {
+    if (decade == "ALL") return true
+    val year = Regex("(19\\d{2})").find(item.year)?.groupValues?.get(1)?.toIntOrNull()
+        ?: Regex("(19\\d{2})").find(item.title)?.groupValues?.get(1)?.toIntOrNull()
+        ?: return false
+    return when (decade) {
+        "1920s" -> year in 1920..1929
+        "1930s" -> year in 1930..1939
+        "1940s" -> year in 1940..1949
+        "1950s" -> year in 1950..1959
+        else -> true
+    }
+}
+
+internal fun matchesStudioFilter(item: CartoonItem, studio: String): Boolean {
+    if (studio == "ALL") return true
+    val haystack = "${item.creator} ${item.title} ${item.description} ${item.category}".lowercase()
+    return when (studio) {
+        "FLEISCHER" -> haystack.contains("fleischer") ||
+            haystack.contains("betty boop") ||
+            haystack.contains("inkwell") ||
+            haystack.contains("superman")
+        "FAMOUS" -> haystack.contains("famous") ||
+            haystack.contains("noveltoon") ||
+            haystack.contains("casper") ||
+            haystack.contains("herman")
+        "SCHLESINGER" -> haystack.contains("schlesinger") ||
+            haystack.contains("merrie melodies") ||
+            haystack.contains("looney") ||
+            haystack.contains("daffy") ||
+            haystack.contains("porky") ||
+            haystack.contains("clampett")
+        "VAN_BEUREN" -> haystack.contains("van beuren") ||
+            haystack.contains("aesop") ||
+            haystack.contains("rainbow parade") ||
+            haystack.contains("felix")
+        else -> true
     }
 }
 
@@ -2199,9 +3011,19 @@ fun SearchView(
     searchQuery: String,
     searchResults: List<CartoonItem>,
     searchFallbackSuggestion: PublicDomainSuggestion? = null,
+    recentSearches: List<String> = emptyList(),
+    searchSortOption: SearchSortOption = SearchSortOption.RELEVANCE,
+    searchDecadeFilter: String = "ALL",
+    searchStudioFilter: String = "ALL",
     isSearching: Boolean,
     isWideScreen: Boolean,
     onQueryChange: (String) -> Unit,
+    onSubmitHistory: (String) -> Unit = {},
+    onRemoveHistory: (String) -> Unit = {},
+    onClearHistory: () -> Unit = {},
+    onSortChange: (SearchSortOption) -> Unit = {},
+    onDecadeFilterChange: (String) -> Unit = {},
+    onStudioFilterChange: (String) -> Unit = {},
     onPlay: (CartoonItem) -> Unit,
     onSelectDetail: (CartoonItem) -> Unit,
     onToggleWatchlist: (CartoonItem) -> Unit
@@ -2219,6 +3041,23 @@ fun SearchView(
         "Felix the Cat",
         "Three Stooges"
     )
+    val decadeOptions = listOf("ALL", "1920s", "1930s", "1940s", "1950s")
+    val studioOptions = listOf("ALL", "FLEISCHER", "FAMOUS", "SCHLESINGER", "VAN_BEUREN")
+    val displayedResults = remember(searchResults, searchSortOption, searchDecadeFilter, searchStudioFilter) {
+        val filtered = searchResults.filter { item ->
+            matchesDecadeFilter(item, searchDecadeFilter) && matchesStudioFilter(item, searchStudioFilter)
+        }
+        when (searchSortOption) {
+            SearchSortOption.RELEVANCE -> filtered
+            SearchSortOption.POPULAR -> filtered.sortedByDescending { it.downloads }
+            SearchSortOption.OLDEST -> filtered.sortedBy {
+                Regex("(19\\d{2})").find(it.year)?.groupValues?.get(1)?.toIntOrNull() ?: Int.MAX_VALUE
+            }
+            SearchSortOption.NEWEST -> filtered.sortedByDescending {
+                Regex("(19\\d{2})").find(it.year)?.groupValues?.get(1)?.toIntOrNull() ?: Int.MIN_VALUE
+            }
+        }
+    }
     val firstPillFocusRequester = remember { FocusRequester() }
     val tvTextFieldFocusRequester = remember { FocusRequester() }
     var isTvKeyboardActive by remember { mutableStateOf(false) }
@@ -2235,6 +3074,7 @@ fun SearchView(
             if (spoken.isNotBlank()) {
                 val parsedQuery = com.example.data.ai.ArchivalHistorianHelper.extractSearchKeywordsFromVoice(spoken)
                 onQueryChange(parsedQuery)
+                onSubmitHistory(parsedQuery)
             }
         }
     }
@@ -2350,6 +3190,12 @@ fun SearchView(
                     )
                 },
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(
+                    onSearch = {
+                        if (searchQuery.isNotBlank()) onSubmitHistory(searchQuery)
+                    }
+                ),
                 leadingIcon = {
                     Icon(imageVector = Icons.Default.Search, contentDescription = null, tint = RetroGold)
                 },
@@ -2419,7 +3265,10 @@ fun SearchView(
                         .clip(RoundedCornerShape(16.dp))
                         .then(if (isFirst) Modifier.focusRequester(firstPillFocusRequester) else Modifier)
                         .onFocusChanged { pillFocused = it.isFocused }
-                        .clickable { onQueryChange(pill) }
+                        .clickable {
+                            onQueryChange(pill)
+                            onSubmitHistory(pill)
+                        }
                         .testTag("search_pill_${pill.lowercase().replace(" ", "_")}")
                 ) {
                     Text(
@@ -2437,7 +3286,222 @@ fun SearchView(
             }
         }
 
-        Spacer(modifier = Modifier.height(18.dp))
+        // Recent Search History Chips (persisted locally on-device with smooth enter/exit animation)
+        AnimatedVisibility(
+            visible = recentSearches.isNotEmpty(),
+            enter = fadeIn(tween(180)),
+            exit = fadeOut(tween(150))
+        ) {
+            Column {
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.History,
+                            contentDescription = null,
+                            tint = RetroGold,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Text(
+                            text = stringResource(R.string.search_recent_title),
+                            color = Color.White.copy(alpha = 0.78f),
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    TextButton(
+                        onClick = onClearHistory,
+                        modifier = Modifier.testTag("search_clear_history_button")
+                    ) {
+                        Text(
+                            text = stringResource(R.string.search_clear_history),
+                            color = RetroGold,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.testTag("search_history_row")
+                ) {
+                    items(recentSearches, key = { "hist_$it" }) { entry ->
+                    var chipFocused by remember { mutableStateOf(false) }
+                    Surface(
+                        color = if (chipFocused) RetroGold.copy(alpha = 0.24f) else CinemaDark,
+                        shape = RoundedCornerShape(16.dp),
+                        border = androidx.compose.foundation.BorderStroke(
+                            1.dp,
+                            if (chipFocused) RetroGold else CinemaBorder
+                        ),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(16.dp))
+                            .onFocusChanged { chipFocused = it.isFocused }
+                            .clickable {
+                                onQueryChange(entry)
+                                onSubmitHistory(entry)
+                            }
+                            .testTag("search_history_chip_${entry.lowercase().replace(" ", "_")}")
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(start = 12.dp, end = 6.dp, top = 4.dp, bottom = 4.dp)
+                        ) {
+                            Text(
+                                text = entry,
+                                color = Color.White.copy(alpha = 0.9f),
+                                fontSize = 11.5.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Spacer(modifier = Modifier.width(2.dp))
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .size(28.dp)
+                                    .clip(CircleShape)
+                                    .clickable { onRemoveHistory(entry) }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Clear,
+                                    contentDescription = stringResource(R.string.clear_label),
+                                    tint = Color.White.copy(alpha = 0.7f),
+                                    modifier = Modifier.size(14.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            }
+        }
+
+        // Search Sort, Decade & Studio Filter Chips
+        if (searchQuery.isNotEmpty() || searchDecadeFilter != "ALL" || searchStudioFilter != "ALL") {
+            Spacer(modifier = Modifier.height(10.dp))
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.testTag("search_sort_row")
+            ) {
+                items(SearchSortOption.entries) { option ->
+                    val selected = searchSortOption == option
+                    var chipFocused by remember { mutableStateOf(false) }
+                    Surface(
+                        color = when {
+                            selected -> RetroGold
+                            chipFocused -> CinemaSurfaceVariant
+                            else -> CinemaDark
+                        },
+                        shape = RoundedCornerShape(10.dp),
+                        border = androidx.compose.foundation.BorderStroke(
+                            1.dp,
+                            when {
+                                chipFocused -> Color.White
+                                selected -> RetroGold
+                                else -> CinemaBorder
+                            }
+                        ),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .onFocusChanged { chipFocused = it.isFocused }
+                            .clickable { onSortChange(option) }
+                            .testTag("search_sort_${option.name.lowercase()}")
+                    ) {
+                        Text(
+                            text = stringResource(option.labelRes),
+                            color = if (selected) CinemaBlack else Color.White.copy(alpha = 0.88f),
+                            fontSize = 11.5.sp,
+                            fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium,
+                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp)
+                        )
+                    }
+                }
+                items(decadeOptions) { decade ->
+                    val selected = searchDecadeFilter == decade
+                    val label = if (decade == "ALL") stringResource(R.string.decade_all) else decade
+                    var chipFocused by remember { mutableStateOf(false) }
+                    Surface(
+                        color = when {
+                            selected -> RetroGold.copy(alpha = 0.24f)
+                            chipFocused -> CinemaSurfaceVariant
+                            else -> CinemaDark
+                        },
+                        shape = RoundedCornerShape(10.dp),
+                        border = androidx.compose.foundation.BorderStroke(
+                            1.dp,
+                            when {
+                                chipFocused -> Color.White
+                                selected -> RetroGold
+                                else -> CinemaBorder
+                            }
+                        ),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .onFocusChanged { chipFocused = it.isFocused }
+                            .clickable { onDecadeFilterChange(decade) }
+                            .testTag("search_decade_${decade.lowercase()}")
+                    ) {
+                        Text(
+                            text = label,
+                            color = if (selected) RetroGold else Color.White.copy(alpha = 0.78f),
+                            fontSize = 11.5.sp,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+                        )
+                    }
+                }
+                items(studioOptions) { studio ->
+                    val selected = searchStudioFilter == studio
+                    val label = when (studio) {
+                        "FLEISCHER" -> stringResource(R.string.studio_fleischer)
+                        "FAMOUS" -> stringResource(R.string.studio_famous)
+                        "SCHLESINGER" -> stringResource(R.string.studio_schlesinger)
+                        "VAN_BEUREN" -> stringResource(R.string.studio_van_beuren)
+                        else -> stringResource(R.string.studio_all)
+                    }
+                    var chipFocused by remember { mutableStateOf(false) }
+                    Surface(
+                        color = when {
+                            selected -> RetroGold.copy(alpha = 0.24f)
+                            chipFocused -> CinemaSurfaceVariant
+                            else -> CinemaDark
+                        },
+                        shape = RoundedCornerShape(10.dp),
+                        border = androidx.compose.foundation.BorderStroke(
+                            1.dp,
+                            when {
+                                chipFocused -> Color.White
+                                selected -> RetroGold
+                                else -> CinemaBorder
+                            }
+                        ),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .onFocusChanged { chipFocused = it.isFocused }
+                            .clickable { onStudioFilterChange(studio) }
+                            .testTag("search_studio_${studio.lowercase()}")
+                    ) {
+                        Text(
+                            text = label,
+                            color = if (selected) RetroGold else Color.White.copy(alpha = 0.78f),
+                            fontSize = 11.5.sp,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
 
         // Smart Public Domain Vault Notice when user searches for copyrighted studio franchises
         if (searchFallbackSuggestion != null) {
@@ -2519,7 +3583,7 @@ fun SearchView(
                     )
                 }
             }
-        } else if (searchResults.isEmpty() && searchQuery.isNotEmpty()) {
+        } else if (displayedResults.isEmpty() && (searchQuery.isNotEmpty() || searchDecadeFilter != "ALL" || searchStudioFilter != "ALL")) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -2539,7 +3603,7 @@ fun SearchView(
                     fontSize = 12.sp
                 )
             }
-        } else if (searchResults.isEmpty()) {
+        } else if (displayedResults.isEmpty()) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -2568,7 +3632,7 @@ fun SearchView(
             }
         } else {
             Text(
-                text = stringResource(R.string.titles_found, searchResults.size),
+                text = stringResource(R.string.titles_found, displayedResults.size),
                 color = RetroGold,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -2582,7 +3646,7 @@ fun SearchView(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 modifier = Modifier.fillMaxSize()
             ) {
-                items(searchResults, key = { it.id }) { item ->
+                items(displayedResults, key = { it.id }) { item ->
                     CartoonPosterCard(
                         cartoon = item,
                         isWideScreen = isWideScreen,

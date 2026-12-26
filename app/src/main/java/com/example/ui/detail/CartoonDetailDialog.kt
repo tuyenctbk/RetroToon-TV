@@ -33,18 +33,24 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.DownloadDone
+import androidx.compose.material.icons.filled.Downloading
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Key
+import androidx.compose.material.icons.filled.OfflinePin
 import androidx.compose.material.icons.filled.OpenInBrowser
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.QueuePlayNext
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -86,6 +92,8 @@ import coil.compose.AsyncImage
 import com.example.R
 import com.example.data.ai.ArchivalHistorianHelper
 import com.example.data.download.DownloadHelper
+import com.example.data.local.DownloadStatus
+import com.example.data.local.DownloadedCartoonEntity
 import com.example.data.model.CartoonItem
 import com.example.data.model.CartoonSeries
 import com.example.ui.theme.CinemaBorder
@@ -102,18 +110,26 @@ import java.util.Locale
 fun CartoonDetailDialog(
     cartoon: CartoonItem,
     relatedSeries: CartoonSeries? = null,
+    downloadRecord: DownloadedCartoonEntity? = null,
+    isKidsModeActive: Boolean = false,
     onDismiss: () -> Unit,
     onPlay: (CartoonItem) -> Unit,
     onToggleWatchlist: (CartoonItem) -> Unit,
     onToggleFavoriteSeries: ((CartoonSeries) -> Unit)? = null,
     onDownload: ((CartoonItem) -> Unit)? = null,
-    onCopyStreamUrl: ((CartoonItem) -> Unit)? = null
+    onCancelDownload: (() -> Unit)? = null,
+    onDeleteDownload: (() -> Unit)? = null,
+    onCopyStreamUrl: ((CartoonItem) -> Unit)? = null,
+    onAddToPlaylist: ((CartoonItem) -> Unit)? = null,
+    onQueuePlayNext: ((CartoonItem) -> Unit)? = null
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val downloadHelper = remember { DownloadHelper(context) }
     val playFocusRequester = remember { FocusRequester() }
-    val archivalNote = remember(cartoon.id) { ArchivalHistorianHelper.buildArchivalNote(cartoon) }
+    val archivalNote = remember(cartoon.id) { ArchivalHistorianHelper.buildArchivalNote(context, cartoon) }
+    val isOfflineReady = downloadRecord?.status == DownloadStatus.COMPLETED && downloadRecord.hasValidLocalFile()
+    val isDownloading = downloadRecord?.status == DownloadStatus.DOWNLOADING
 
     // On-device zero-cost TextToSpeech Audio Docent
     var isSpeaking by remember { mutableStateOf(false) }
@@ -330,6 +346,24 @@ fun CartoonDetailDialog(
                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
                                 )
                             }
+
+                            if (isOfflineReady) {
+                                Surface(
+                                    color = Color(0xFF1B5E20).copy(alpha = 0.85f),
+                                    shape = RoundedCornerShape(4.dp),
+                                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF66BB6A))
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.offline_ready_badge),
+                                        color = Color(0xFFC8E6C9),
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
+                                    )
+                                }
+                            }
                         }
 
                         Spacer(modifier = Modifier.height(12.dp))
@@ -382,10 +416,17 @@ fun CartoonDetailDialog(
                                     )
                                     .testTag("detail_play_button")
                             ) {
-                                Icon(imageVector = Icons.Default.PlayArrow, contentDescription = null)
+                                Icon(
+                                    imageVector = if (isOfflineReady) Icons.Default.OfflinePin else Icons.Default.PlayArrow,
+                                    contentDescription = null
+                                )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = stringResource(R.string.play_stream_action),
+                                    text = if (isOfflineReady) {
+                                        stringResource(R.string.play_offline_action)
+                                    } else {
+                                        stringResource(R.string.play_stream_action)
+                                    },
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 14.sp,
                                     maxLines = 1,
@@ -419,6 +460,87 @@ fun CartoonDetailDialog(
                                     maxLines = 1,
                                     softWrap = false
                                 )
+                            }
+                        }
+
+                        // Custom Playlist & Play Next Queue Actions
+                        if (onAddToPlaylist != null || onQueuePlayNext != null) {
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                if (onAddToPlaylist != null) {
+                                    var addPlaylistFocused by remember { mutableStateOf(false) }
+                                    OutlinedButton(
+                                        onClick = { onAddToPlaylist(cartoon) },
+                                        colors = ButtonDefaults.outlinedButtonColors(
+                                            containerColor = if (addPlaylistFocused) RetroGold else CinemaSurfaceVariant,
+                                            contentColor = if (addPlaylistFocused) CinemaDark else Color.White
+                                        ),
+                                        border = androidx.compose.foundation.BorderStroke(
+                                            width = if (addPlaylistFocused) 2.dp else 1.dp,
+                                            color = if (addPlaylistFocused) Color.White else RetroGold.copy(alpha = 0.5f)
+                                        ),
+                                        shape = RoundedCornerShape(10.dp),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .heightIn(min = 48.dp)
+                                            .onFocusChanged { addPlaylistFocused = it.isFocused }
+                                            .testTag("detail_add_to_playlist_button")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.PlaylistAdd,
+                                            contentDescription = null,
+                                            tint = if (addPlaylistFocused) CinemaDark else RetroGold,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text(
+                                            text = stringResource(R.string.add_to_playlist_action),
+                                            fontSize = 12.5.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+
+                                if (onQueuePlayNext != null) {
+                                    var queueNextFocused by remember { mutableStateOf(false) }
+                                    OutlinedButton(
+                                        onClick = { onQueuePlayNext(cartoon) },
+                                        colors = ButtonDefaults.outlinedButtonColors(
+                                            containerColor = if (queueNextFocused) RetroGold else CinemaSurfaceVariant,
+                                            contentColor = if (queueNextFocused) CinemaDark else Color.White
+                                        ),
+                                        border = androidx.compose.foundation.BorderStroke(
+                                            width = if (queueNextFocused) 2.dp else 1.dp,
+                                            color = if (queueNextFocused) Color.White else Color.White.copy(alpha = 0.35f)
+                                        ),
+                                        shape = RoundedCornerShape(10.dp),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .heightIn(min = 48.dp)
+                                            .onFocusChanged { queueNextFocused = it.isFocused }
+                                            .testTag("detail_queue_next_button")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.QueuePlayNext,
+                                            contentDescription = null,
+                                            tint = if (queueNextFocused) CinemaDark else RetroGold,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text(
+                                            text = stringResource(R.string.queue_play_next_action),
+                                            fontSize = 12.5.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
                             }
                         }
 
@@ -669,6 +791,7 @@ fun CartoonDetailDialog(
                                         }
 
                                         // Optional BYOK ("Bring Your Own Gemini Key") configuration
+                                    if (!isKidsModeActive) {
                                         Row(
                                             modifier = Modifier
                                                 .fillMaxWidth()
@@ -743,6 +866,7 @@ fun CartoonDetailDialog(
                                             }
                                         }
                                     }
+                                    }
                                 }
                             }
                         }
@@ -756,73 +880,112 @@ fun CartoonDetailDialog(
                         ) {
                             OutlinedButton(
                                 onClick = {
-                                    if (onDownload != null) {
-                                        onDownload(cartoon)
-                                    } else {
-                                        downloadHelper.downloadCartoon(cartoon, cartoon.getResolvedStreamUrl())
+                                    when {
+                                        isDownloading -> onCancelDownload?.invoke()
+                                        isOfflineReady -> onDeleteDownload?.invoke()
+                                        onDownload != null -> onDownload(cartoon)
+                                        else -> {
+                                            coroutineScope.launch {
+                                                downloadHelper.downloadCartoon(cartoon, cartoon.getResolvedStreamUrl())
+                                            }
+                                        }
                                     }
                                 },
                                 border = androidx.compose.foundation.BorderStroke(
-                                    width = if (downloadFocused) 2.dp else 1.dp,
-                                    color = if (downloadFocused) RetroGold else Color.White.copy(alpha = 0.3f)
+                                    width = if (downloadFocused || isOfflineReady || isDownloading) 2.dp else 1.dp,
+                                    color = when {
+                                        downloadFocused -> RetroGold
+                                        isOfflineReady -> Color(0xFF66BB6A)
+                                        isDownloading -> RetroGold.copy(alpha = 0.75f)
+                                        else -> Color.White.copy(alpha = 0.3f)
+                                    }
                                 ),
                                 contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
                                 modifier = Modifier
                                     .weight(1f)
                                     .heightIn(min = 48.dp)
                                     .onFocusChanged { downloadFocused = it.isFocused }
+                                    .testTag("detail_download_button")
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.Download,
+                                    imageVector = when {
+                                        isDownloading -> Icons.Default.Downloading
+                                        isOfflineReady -> if (downloadFocused) Icons.Default.Delete else Icons.Default.DownloadDone
+                                        else -> Icons.Default.Download
+                                    },
                                     contentDescription = null,
-                                    tint = if (downloadFocused) RetroGold else Color.White,
+                                    tint = when {
+                                        downloadFocused -> RetroGold
+                                        isOfflineReady -> Color(0xFF81C784)
+                                        isDownloading -> RetroGold
+                                        else -> Color.White
+                                    },
                                     modifier = Modifier.size(15.dp)
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
-                                    text = stringResource(R.string.download),
-                                    color = if (downloadFocused) RetroGold else Color.White,
+                                    text = when {
+                                        isDownloading -> stringResource(
+                                            R.string.downloading_progress_label,
+                                            downloadRecord?.progressPercent ?: 0
+                                        )
+                                        isOfflineReady -> if (downloadFocused) {
+                                            stringResource(R.string.delete_download)
+                                        } else {
+                                            stringResource(R.string.downloaded_label)
+                                        }
+                                        else -> stringResource(R.string.download)
+                                    },
+                                    color = when {
+                                        downloadFocused -> RetroGold
+                                        isOfflineReady -> Color(0xFFC8E6C9)
+                                        isDownloading -> RetroGold
+                                        else -> Color.White
+                                    },
                                     fontSize = 11.sp,
                                     maxLines = 1,
-                                    softWrap = false
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
 
-                            OutlinedButton(
-                                onClick = {
-                                    try {
-                                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(cartoon.archiveDetailsUrl))
-                                        context.startActivity(intent)
-                                    } catch (_: Exception) {
-                                        val clip = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                        clip.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.archive_page_label), cartoon.archiveDetailsUrl))
-                                        Toast.makeText(context, context.getString(R.string.archive_url_copied_toast), Toast.LENGTH_SHORT).show()
-                                    }
-                                },
-                                border = androidx.compose.foundation.BorderStroke(
-                                    width = if (sourceFocused) 2.dp else 1.dp,
-                                    color = if (sourceFocused) RetroGold else Color.White.copy(alpha = 0.3f)
-                                ),
-                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = 48.dp)
-                                    .onFocusChanged { sourceFocused = it.isFocused }
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.OpenInBrowser,
-                                    contentDescription = null,
-                                    tint = if (sourceFocused) RetroGold else Color.White,
-                                    modifier = Modifier.size(15.dp)
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    text = stringResource(R.string.source),
-                                    color = if (sourceFocused) RetroGold else Color.White,
-                                    fontSize = 11.sp,
-                                    maxLines = 1,
-                                    softWrap = false
-                                )
+                            if (!isKidsModeActive) {
+                                OutlinedButton(
+                                    onClick = {
+                                        try {
+                                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(cartoon.archiveDetailsUrl))
+                                            context.startActivity(intent)
+                                        } catch (_: Exception) {
+                                            val clip = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                            clip.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.archive_page_label), cartoon.archiveDetailsUrl))
+                                            Toast.makeText(context, context.getString(R.string.archive_url_copied_toast), Toast.LENGTH_SHORT).show()
+                                        }
+                                    },
+                                    border = androidx.compose.foundation.BorderStroke(
+                                        width = if (sourceFocused) 2.dp else 1.dp,
+                                        color = if (sourceFocused) RetroGold else Color.White.copy(alpha = 0.3f)
+                                    ),
+                                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .heightIn(min = 48.dp)
+                                        .onFocusChanged { sourceFocused = it.isFocused }
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.OpenInBrowser,
+                                        contentDescription = null,
+                                        tint = if (sourceFocused) RetroGold else Color.White,
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = stringResource(R.string.source),
+                                        color = if (sourceFocused) RetroGold else Color.White,
+                                        fontSize = 11.sp,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                }
                             }
 
                             OutlinedButton(

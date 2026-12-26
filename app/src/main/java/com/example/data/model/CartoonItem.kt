@@ -7,11 +7,11 @@ import java.net.URLEncoder
 data class CartoonItem(
     val id: String,
     val title: String,
-    val year: String = "1940s",
-    val category: String = "Classic",
-    val creator: String = "Public Domain Archive",
+    val year: String = "",
+    val category: String = "",
+    val creator: String = "",
     val description: String = "",
-    val runtime: String = "8m",
+    val runtime: String = "",
     val downloads: Long = 0L,
     val thumbnailUrl: String = "https://archive.org/services/img/$id",
     val videoStreamUrl: String? = null,
@@ -54,7 +54,7 @@ data class ArchiveSearchBody(
 data class ArchiveDoc(
     @param:Json(name = "identifier") val identifier: String,
     @param:Json(name = "title") val title: String? = null,
-    @param:Json(name = "description") val description: Any? = null, // Can be String or List
+    @param:Json(name = "description") val description: Any? = null,
     @param:Json(name = "year") val year: Any? = null,
     @param:Json(name = "creator") val creator: Any? = null,
     @param:Json(name = "downloads") val downloads: Long? = 0L,
@@ -70,7 +70,7 @@ data class ArchiveDoc(
         return when (year) {
             is String -> year.take(4)
             is Number -> year.toString()
-            else -> "Classic"
+            else -> ""
         }
     }
 
@@ -78,7 +78,7 @@ data class ArchiveDoc(
         return when (description) {
             is String -> description.replace(Regex("<[^>]*>"), " ").trim()
             is List<*> -> description.joinToString(" ").replace(Regex("<[^>]*>"), " ").trim()
-            else -> "Classic public domain cartoon preserved by the Internet Archive repository."
+            else -> ""
         }
     }
 
@@ -86,7 +86,7 @@ data class ArchiveDoc(
         return when (creator) {
             is String -> creator.trim()
             is List<*> -> creator.joinToString(", ").trim()
-            else -> "Classic Studios"
+            else -> ""
         }
     }
 }

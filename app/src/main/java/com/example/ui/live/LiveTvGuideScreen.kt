@@ -33,9 +33,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
@@ -60,6 +63,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -83,6 +87,8 @@ fun LiveTvGuideScreen(
     channels: List<LiveTvChannel>,
     isWideScreen: Boolean,
     onTuneChannel: (LiveTvChannel) -> Unit,
+    isLoading: Boolean = false,
+    onRetry: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     // Refresh live EPG clock every 15 seconds so progress bars & "Up Next" stay synchronized
@@ -241,15 +247,85 @@ fun LiveTvGuideScreen(
             }
         }
 
-        // Channel EPG Cards
-        itemsIndexed(programs, key = { _, p -> p.channel.id }) { index, program ->
-            LiveChannelEpgCard(
-                program = program,
-                isWideScreen = isWideScreen,
-                liveDotAlpha = liveDotAlpha,
-                onClick = { onTuneChannel(program.channel) },
-                modifier = if (index == 0) Modifier.focusRequester(firstChannelFocus) else Modifier
-            )
+        // Channel EPG Cards or Loading/Offline Fallback
+        if (programs.isEmpty()) {
+            item {
+                Surface(
+                    color = CinemaDark,
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, CinemaBorder),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("live_channels_empty_state")
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 24.dp, vertical = 36.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        if (isLoading) {
+                            CircularProgressIndicator(
+                                color = RetroGold,
+                                strokeWidth = 3.dp,
+                                modifier = Modifier.size(36.dp)
+                            )
+                            Text(
+                                text = stringResource(R.string.live_channels_loading),
+                                color = RetroCream,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                textAlign = TextAlign.Center
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Default.WifiOff,
+                                contentDescription = null,
+                                tint = RetroGold,
+                                modifier = Modifier.size(38.dp)
+                            )
+                            Text(
+                                text = stringResource(R.string.live_channels_offline),
+                                color = Color.White.copy(alpha = 0.85f),
+                                fontSize = 14.sp,
+                                textAlign = TextAlign.Center
+                            )
+                            var retryFocused by remember { mutableStateOf(false) }
+                            Button(
+                                onClick = onRetry,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = RetroGold,
+                                    contentColor = CinemaBlack
+                                ),
+                                border = if (retryFocused) BorderStroke(2.dp, Color.White) else null,
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier
+                                    .height(48.dp)
+                                    .onFocusChanged { retryFocused = it.isFocused }
+                                    .testTag("live_retry_button")
+                            ) {
+                                Icon(imageVector = Icons.Default.Refresh, contentDescription = null)
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = stringResource(R.string.retry_connection),
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            itemsIndexed(programs, key = { _, p -> p.channel.id }) { index, program ->
+                LiveChannelEpgCard(
+                    program = program,
+                    isWideScreen = isWideScreen,
+                    liveDotAlpha = liveDotAlpha,
+                    onClick = { onTuneChannel(program.channel) },
+                    modifier = if (index == 0) Modifier.focusRequester(firstChannelFocus) else Modifier
+                )
+            }
         }
 
         item {

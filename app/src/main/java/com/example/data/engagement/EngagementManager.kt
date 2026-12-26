@@ -26,6 +26,8 @@ class EngagementManager(private val context: Context) {
     private val prefs: SharedPreferences =
         context.getSharedPreferences("retrotoon_engagement_prefs", Context.MODE_PRIVATE)
 
+    private var hasShownPromptThisSession: Boolean = false
+
     companion object {
         private const val KEY_SESSION_COUNT = "session_count"
         private const val KEY_SHORTS_WATCHED = "shorts_watched_count"
@@ -36,8 +38,14 @@ class EngagementManager(private val context: Context) {
         private const val KEY_SHARE_DISMISSED = "share_dismissed"
         private const val KEY_UPDATE_DISMISSED = "update_dismissed_forever"
 
-        // Min 7 days cooldown between any prompt to ensure users are never bothered frequently
-        private const val COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000L
+        // Long cooldowns and high milestones so suggestion pop-ups are rare and unobtrusive
+        private const val COOLDOWN_MS = 30L * 24 * 60 * 60 * 1000L
+        private const val UPDATE_COOLDOWN_MS = 60L * 24 * 60 * 60 * 1000L
+        private const val RATE_SNOOZE_EXTRA_MS = 15L * 24 * 60 * 60 * 1000L
+        private const val UPDATE_SNOOZE_EXTRA_MS = 30L * 24 * 60 * 60 * 1000L
+        private const val MIN_SHORTS_FOR_RATE = 10
+        private const val MIN_WATCHLIST_FOR_SHARE = 8
+        private const val MIN_SESSIONS_FOR_UPDATE = 20
     }
 
     fun recordAppLaunch() {
@@ -56,13 +64,13 @@ class EngagementManager(private val context: Context) {
     }
 
     fun evaluatePendingSuggestion(isCurrentlyPlaying: Boolean): AppSuggestion? {
-        // Rule 1: Never interrupt user while watching a movie/short
-        if (isCurrentlyPlaying) return null
+        // Rule 1: Never interrupt user while watching a movie/short or show more than once per session
+        if (isCurrentlyPlaying || hasShownPromptThisSession) return null
 
         val now = System.currentTimeMillis()
         val lastPrompt = prefs.getLong(KEY_LAST_PROMPT_TIME, 0L)
 
-        // Rule 2: Minimum 7-day cooldown between any suggestion
+        // Rule 2: Minimum 30-day cooldown between any suggestion
         if (now - lastPrompt < COOLDOWN_MS) return null
 
         val sessions = prefs.getInt(KEY_SESSION_COUNT, 0)
@@ -73,8 +81,9 @@ class EngagementManager(private val context: Context) {
         val shareDismissed = prefs.getBoolean(KEY_SHARE_DISMISSED, false)
         val updateDismissed = prefs.getBoolean(KEY_UPDATE_DISMISSED, false)
 
-        // Rule 3: Positive milestone 1 - User completed watching multiple classic shorts (at least 3)
-        if (shortsWatched >= 3 && !rateCompleted && !rateDismissed) {
+        // Rule 3: Positive milestone 1 - User completed watching at least 10 classic shorts
+        if (shortsWatched >= MIN_SHORTS_FOR_RATE && !rateCompleted && !rateDismissed) {
+            hasShownPromptThisSession = true
             return AppSuggestion(
                 type = SuggestionType.RATE_APP,
                 title = context.getString(R.string.rate_title),
@@ -84,8 +93,9 @@ class EngagementManager(private val context: Context) {
             )
         }
 
-        // Rule 4: Positive milestone 2 - User curated their watchlist (at least 3 items)
-        if (watchlistAdds >= 3 && !shareDismissed) {
+        // Rule 4: Positive milestone 2 - User curated their watchlist (at least 8 items)
+        if (watchlistAdds >= MIN_WATCHLIST_FOR_SHARE && !shareDismissed) {
+            hasShownPromptThisSession = true
             return AppSuggestion(
                 type = SuggestionType.SHARE_APP,
                 title = context.getString(R.string.share_title),
@@ -95,8 +105,9 @@ class EngagementManager(private val context: Context) {
             )
         }
 
-        // Rule 5: Loyal user update confirmation after many sessions (at least 8)
-        if (sessions >= 8 && !updateDismissed && (now - lastPrompt >= 14 * 24 * 60 * 60 * 1000L)) {
+        // Rule 5: Loyal user update confirmation after 20+ sessions and 60+ days since last prompt
+        if (sessions >= MIN_SESSIONS_FOR_UPDATE && !updateDismissed && (now - lastPrompt >= UPDATE_COOLDOWN_MS)) {
+            hasShownPromptThisSession = true
             return AppSuggestion(
                 type = SuggestionType.CHECK_UPDATE,
                 title = context.getString(R.string.update_title),
@@ -111,6 +122,7 @@ class EngagementManager(private val context: Context) {
 
     fun onSuggestionActionTaken(type: SuggestionType, isPositiveAction: Boolean) {
         val now = System.currentTimeMillis()
+        hasShownPromptThisSession = true
         val editor = prefs.edit().putLong(KEY_LAST_PROMPT_TIME, now)
 
         when (type) {
@@ -119,26 +131,39 @@ class EngagementManager(private val context: Context) {
                     editor.putBoolean(KEY_RATE_COMPLETED, true)
                     openPlayStore()
                 } else {
-                    // post-pone for at least 5 days
-                    editor.putLong(KEY_LAST_PROMPT_TIME, now + 5 * 24 * 60 * 60 * 1000L)
+                    // 45-day quiet period when postponed
+                    editor.putLong(KEY_LAST_PROMPT_TIME, now + RATE_SNOOZE_EXTRA_MS)
                 }
             }
             SuggestionType.SHARE_APP -> {
+                editor.putBoolean(KEY_SHARE_DISMISSED, true)
                 if (isPositiveAction) {
-                    editor.putBoolean(KEY_SHARE_DISMISSED, true)
                     launchShareSheet()
                 }
             }
             SuggestionType.CHECK_UPDATE -> {
                 if (isPositiveAction) {
                     openPlayStore()
+                } else {
+                    // 60-day quiet period when postponed
+                    editor.putLong(KEY_LAST_PROMPT_TIME, now + UPDATE_SNOOZE_EXTRA_MS)
                 }
             }
         }
         editor.apply()
     }
 
+    fun recordDismissed(type: SuggestionType? = null) {
+        hasShownPromptThisSession = true
+        val editor = prefs.edit().putLong(KEY_LAST_PROMPT_TIME, System.currentTimeMillis())
+        if (type == SuggestionType.SHARE_APP) {
+            editor.putBoolean(KEY_SHARE_DISMISSED, true)
+        }
+        editor.apply()
+    }
+
     fun dismissForever(type: SuggestionType) {
+        hasShownPromptThisSession = true
         val editor = prefs.edit().putLong(KEY_LAST_PROMPT_TIME, System.currentTimeMillis())
         when (type) {
             SuggestionType.RATE_APP -> editor.putBoolean(KEY_RATE_DISMISSED, true)

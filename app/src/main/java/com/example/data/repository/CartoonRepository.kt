@@ -2,11 +2,24 @@ package com.example.data.repository
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.net.Uri
 import com.example.data.api.ArchiveApiClient
+import com.example.data.local.CustomPlaylistDao
+import com.example.data.local.CustomPlaylistEntity
+import com.example.data.local.CustomPlaylistWithItems
+import com.example.data.local.DownloadStatus
+import com.example.data.local.DownloadedCartoonDao
+import com.example.data.local.DownloadedCartoonEntity
+import com.example.data.local.FavoriteSeriesDao
+import com.example.data.local.FavoriteSeriesEntity
+import com.example.data.local.PlaylistItemEntity
 import com.example.data.local.RecentlyWatchedDao
 import com.example.data.local.RecentlyWatchedEntity
 import com.example.data.local.RetroToonDatabase
+import com.example.data.local.WatchlistDao
+import com.example.data.local.WatchlistEntity
 import com.example.data.model.CartoonItem
+import com.example.data.model.CartoonSeries
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -15,31 +28,31 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
 import java.net.URLEncoder
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 
-import com.example.data.local.FavoriteSeriesDao
-import com.example.data.local.FavoriteSeriesEntity
-import com.example.data.local.WatchlistDao
-import com.example.data.local.WatchlistEntity
-import com.example.data.model.CartoonSeries
-import kotlinx.coroutines.flow.map
-
 class CartoonRepository(
     context: Context,
-    private val apiClient: ArchiveApiClient = ArchiveApiClient(),
+    private val apiClient: ArchiveApiClient = ArchiveApiClient(context.applicationContext),
     private val recentlyWatchedDao: RecentlyWatchedDao = RetroToonDatabase.getInstance(context).recentlyWatchedDao(),
     private val watchlistDao: WatchlistDao = RetroToonDatabase.getInstance(context).watchlistDao(),
-    private val favoriteSeriesDao: FavoriteSeriesDao = RetroToonDatabase.getInstance(context).favoriteSeriesDao()
+    private val favoriteSeriesDao: FavoriteSeriesDao = RetroToonDatabase.getInstance(context).favoriteSeriesDao(),
+    private val downloadedCartoonDao: DownloadedCartoonDao = RetroToonDatabase.getInstance(context).downloadedCartoonDao(),
+    private val customPlaylistDao: CustomPlaylistDao = RetroToonDatabase.getInstance(context).customPlaylistDao()
 ) {
     private val prefs: SharedPreferences =
         context.getSharedPreferences("retrotoon_prefs", Context.MODE_PRIVATE)
+
+    private val catalogCachePrefs: SharedPreferences =
+        context.getSharedPreferences("retrotoon_catalog_cache", Context.MODE_PRIVATE)
 
     private val repositoryScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -86,6 +99,40 @@ class CartoonRepository(
         .getAllFavoriteSeriesIds()
         .map { it.toSet() }
 
+    // Reactive Offline Downloads flow directly from local Room database
+    val downloadedCartoons: Flow<List<DownloadedCartoonEntity>> =
+        combine(downloadedCartoonDao.getAllDownloads(), _watchProgress, _watchDuration) { downloads, progress, durations ->
+            downloads.map { dl ->
+                dl.copy(
+                    watchProgressMs = progress[dl.id] ?: dl.watchProgressMs,
+                    durationMs = durations[dl.id] ?: dl.durationMs
+                )
+            }
+        }
+
+    // Reactive Custom Playlists flow (100% local Room database)
+    val customPlaylists: Flow<List<CustomPlaylistWithItems>> = combine(
+        customPlaylistDao.getAllPlaylists(),
+        customPlaylistDao.getAllPlaylistItems(),
+        _watchlist,
+        _watchProgress,
+        _watchDuration
+    ) { playlists, allItems, favs, progress, durations ->
+        val itemsByPlaylist = allItems.groupBy { it.playlistId }
+        playlists.map { pl ->
+            val mappedItems = (itemsByPlaylist[pl.id] ?: emptyList())
+                .sortedWith(compareBy<PlaylistItemEntity> { it.position }.thenBy { it.addedAt })
+                .map { entity ->
+                    entity.toCartoonItem(
+                        isFavorite = favs.contains(entity.cartoonId),
+                        watchProgressMs = progress[entity.cartoonId] ?: 0L,
+                        durationMs = durations[entity.cartoonId] ?: 0L
+                    )
+                }
+            CustomPlaylistWithItems(playlist = pl, items = mappedItems)
+        }
+    }
+
     // Resolved stream URL cache (id -> direct mp4 url)
     private val streamUrlCache = ConcurrentHashMap<String, String>()
 
@@ -100,33 +147,8 @@ class CartoonRepository(
 
     private fun syncWatchlistFromRoom() {
         repositoryScope.launch {
-            var didInitialSync = false
             watchlistDao.getAllWatchlistIds().collect { roomIds ->
                 val roomSet = roomIds.toSet()
-                if (!didInitialSync) {
-                    didInitialSync = true
-                    if (roomSet.isEmpty() && _watchlist.value.isNotEmpty() &&
-                        pendingWatchlistWrites.get() == 0 &&
-                        !prefs.getBoolean("watchlist_migrated_to_room", false)
-                    ) {
-                        // One-time migration from legacy SharedPreferences favorites into Room
-                        val curatedLookup = (getCuratedFeatured() + getCuratedSuperman() + getCuratedPopeye() +
-                            getCuratedBettyBoop() + getCuratedClassicsAndSciFi() + getCuratedSerials())
-                            .associateBy { it.id }
-                        watchlistMutex.withLock {
-                            _watchlist.value.forEach { legacyId ->
-                                curatedLookup[legacyId]?.let { item ->
-                                    try {
-                                        watchlistDao.insertToWatchlist(WatchlistEntity.fromCartoonItem(item))
-                                    } catch (_: Exception) {}
-                                }
-                            }
-                        }
-                        prefs.edit().putBoolean("watchlist_migrated_to_room", true).apply()
-                        return@collect
-                    }
-                    prefs.edit().putBoolean("watchlist_migrated_to_room", true).apply()
-                }
                 if (pendingWatchlistWrites.get() == 0) {
                     _watchlist.value = roomSet
                     prefs.edit().putStringSet("favorites_set", roomSet).apply()
@@ -149,7 +171,7 @@ class CartoonRepository(
                 map[k] = obj.optLong(k, 0L)
             }
             _watchProgress.value = map
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             _watchProgress.value = emptyMap()
         }
 
@@ -163,7 +185,7 @@ class CartoonRepository(
                 map[k] = obj.optLong(k, 0L)
             }
             _watchDuration.value = map
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             _watchDuration.value = emptyMap()
         }
 
@@ -222,10 +244,6 @@ class CartoonRepository(
         }
     }
 
-    /**
-     * Toggles a CartoonSeries in the local Room `favorite_series` table.
-     * @return true if the series was added to favorites, false if removed.
-     */
     suspend fun toggleFavoriteSeries(series: CartoonSeries): Boolean {
         val existing = favoriteSeriesDao.getFavoriteSeriesById(series.id)
         return if (existing != null) {
@@ -247,6 +265,133 @@ class CartoonRepository(
 
     suspend fun clearFavoriteSeries() {
         favoriteSeriesDao.clearAllFavoriteSeries()
+    }
+
+    // Custom Playlists (Local Room CRUD & Reordering)
+    suspend fun createPlaylist(name: String, iconKey: String = CustomPlaylistEntity.ICON_MORNING): CustomPlaylistEntity {
+        val cleanName = name.trim().take(48)
+        val entity = CustomPlaylistEntity(
+            id = "pl_${java.util.UUID.randomUUID().toString().take(12)}",
+            name = cleanName,
+            iconKey = iconKey,
+            createdAt = System.currentTimeMillis()
+        )
+        customPlaylistDao.upsertPlaylist(entity)
+        return entity
+    }
+
+    suspend fun renamePlaylist(playlistId: String, newName: String) {
+        val clean = newName.trim().take(48)
+        if (clean.isNotBlank()) {
+            customPlaylistDao.renamePlaylist(playlistId, clean)
+        }
+    }
+
+    suspend fun deletePlaylist(playlistId: String) {
+        customPlaylistDao.deletePlaylist(playlistId)
+    }
+
+    suspend fun addCartoonToPlaylist(playlistId: String, item: CartoonItem) {
+        val nextPosition = customPlaylistDao.getMaxPosition(playlistId) + 1
+        customPlaylistDao.upsertPlaylistItem(
+            PlaylistItemEntity.fromCartoonItem(
+                playlistId = playlistId,
+                item = item,
+                position = nextPosition
+            )
+        )
+    }
+
+    suspend fun removeCartoonFromPlaylist(playlistId: String, cartoonId: String) {
+        customPlaylistDao.removePlaylistItem(playlistId, cartoonId)
+    }
+
+    suspend fun moveCartoonInPlaylist(playlistId: String, cartoonId: String, moveUp: Boolean) {
+        val items = customPlaylistDao.getItemsForPlaylistOnce(playlistId).toMutableList()
+        val idx = items.indexOfFirst { it.cartoonId == cartoonId }
+        if (idx < 0) return
+        val targetIdx = if (moveUp) idx - 1 else idx + 1
+        if (targetIdx !in items.indices) return
+        val moved = items.removeAt(idx)
+        items.add(targetIdx, moved)
+        items.forEachIndexed { index, entity ->
+            customPlaylistDao.updateItemPosition(playlistId, entity.cartoonId, index)
+        }
+    }
+
+    suspend fun clearAllPlaylists() {
+        customPlaylistDao.clearAllPlaylists()
+    }
+
+    /**
+     * Inserts a watchlist favorite from a local JSON backup if it is not already saved.
+     * Returns true when a new favorite was added.
+     */
+    suspend fun addWatchlistItemIfMissing(item: CartoonItem): Boolean {
+        if (_watchlist.value.contains(item.id)) return false
+        pendingWatchlistWrites.incrementAndGet()
+        val updated = _watchlist.value.toMutableSet().apply { add(item.id) }
+        _watchlist.value = updated
+        prefs.edit().putStringSet("favorites_set", updated).apply()
+        return try {
+            watchlistMutex.withLock {
+                watchlistDao.insertToWatchlist(WatchlistEntity.fromCartoonItem(item))
+            }
+            true
+        } catch (_: Exception) {
+            false
+        } finally {
+            pendingWatchlistWrites.decrementAndGet()
+        }
+    }
+
+    /**
+     * Upserts a custom playlist and its ordered items from a local JSON backup.
+     */
+    suspend fun upsertPlaylistFromBackup(
+        playlist: CustomPlaylistEntity,
+        items: List<CartoonItem>
+    ) {
+        customPlaylistDao.upsertPlaylist(playlist)
+        items.forEachIndexed { index, item ->
+            customPlaylistDao.upsertPlaylistItem(
+                PlaylistItemEntity.fromCartoonItem(
+                    playlistId = playlist.id,
+                    item = item,
+                    position = index
+                )
+            )
+        }
+    }
+
+    /**
+     * Checks if [itemId] has a completed, existing local MP4 download and returns its `file://` URI.
+     */
+    suspend fun getOfflineFileUri(itemId: String): String? {
+        val dl = downloadedCartoonDao.getDownloadById(itemId) ?: return null
+        if (dl.status == DownloadStatus.COMPLETED && dl.localFilePath.isNotBlank()) {
+            val file = File(dl.localFilePath)
+            if (file.exists() && file.length() > 0L) {
+                return Uri.fromFile(file).toString()
+            }
+        }
+        return null
+    }
+
+    suspend fun getDownloadRecord(itemId: String): DownloadedCartoonEntity? {
+        return downloadedCartoonDao.getDownloadById(itemId)
+    }
+
+    suspend fun upsertDownloadRecord(entity: DownloadedCartoonEntity) {
+        downloadedCartoonDao.upsertDownload(entity)
+    }
+
+    suspend fun deleteDownloadRecord(itemId: String) {
+        downloadedCartoonDao.deleteDownload(itemId)
+    }
+
+    suspend fun clearAllDownloadRecords() {
+        downloadedCartoonDao.clearAllDownloads()
     }
 
     fun saveWatchProgress(itemId: String, positionMs: Long, durationMs: Long = 0L) {
@@ -317,12 +462,36 @@ class CartoonRepository(
             .replace("%2F", "/")
     }
 
-    suspend fun resolveAllStreamUrls(item: CartoonItem): List<String> {
+    /**
+     * Resolves playable video URIs, prioritizing any completed local Offline Download file first
+     * so playback works instantaneously with zero network traffic when offline.
+     */
+    suspend fun resolveAllStreamUrls(item: CartoonItem, preferOffline: Boolean = true): List<String> {
         val candidates = mutableListOf<String>()
+
+        if (preferOffline) {
+            getOfflineFileUri(item.id)?.let { localUri ->
+                candidates.add(localUri)
+                return candidates
+            }
+        }
+
+        if (!item.videoStreamUrl.isNullOrBlank() &&
+            (item.videoStreamUrl.startsWith("file://") || item.videoStreamUrl.startsWith("content://"))
+        ) {
+            if (preferOffline) {
+                candidates.add(item.videoStreamUrl)
+                return candidates
+            }
+        }
+
         streamUrlCache[item.id]?.takeIf { it.isNotBlank() && !it.contains(" ") }?.let { cached ->
             candidates.add(cached)
         }
-        if (!item.videoStreamUrl.isNullOrBlank() && !candidates.contains(item.videoStreamUrl)) {
+        if (!item.videoStreamUrl.isNullOrBlank() &&
+            !item.videoStreamUrl.startsWith("file://") &&
+            !candidates.contains(item.videoStreamUrl)
+        ) {
             candidates.add(item.videoStreamUrl)
         }
         if (!item.mp4Filename.isNullOrBlank()) {
@@ -342,7 +511,7 @@ class CartoonRepository(
             candidates.add("https://archive.org/download/${item.id}/${encodeArchivePath("${item.id}_512kb.mp4")}")
             candidates.add("https://archive.org/download/${item.id}/${encodeArchivePath("${item.id}.mp4")}")
         }
-        if (candidates.isNotEmpty()) {
+        if (candidates.isNotEmpty() && !candidates.first().startsWith("file://")) {
             streamUrlCache[item.id] = candidates.first()
             if (streamUrlCache.size > 60) {
                 streamUrlCache.keys.take(streamUrlCache.size - 60).forEach { streamUrlCache.remove(it) }
@@ -363,15 +532,101 @@ class CartoonRepository(
         return enrichWithUserData(searchResults)
     }
 
-    suspend fun fetchCategory(categoryTag: String, fallbackItems: List<CartoonItem>): List<CartoonItem> {
-        val remoteItems = apiClient.searchCartoons(categoryTag, rows = 25)
-        val combined = if (remoteItems.isNotEmpty()) {
-            // Combine with curated items to ensure top titles always appear first without duplicates
-            (fallbackItems + remoteItems).distinctBy { it.id }
-        } else {
-            fallbackItems
+    /**
+     * Fetches a live category from the Internet Archive API and caches real results locally.
+     * Falls back to previously cached real Archive data when offline (zero hardcoded sample lists).
+     */
+    suspend fun fetchCategory(
+        sectionKey: String,
+        query: String,
+        categoryLabel: String = "",
+        rows: Int = 25,
+        page: Int = 1
+    ): List<CartoonItem> {
+        val remoteItems = apiClient.searchCartoons(
+            query = query,
+            rows = rows,
+            categoryLabel = categoryLabel,
+            page = page
+        ).distinctBy { it.id }
+
+        if (page > 1) {
+            if (remoteItems.isNotEmpty()) {
+                val merged = (loadCachedCategory(sectionKey) + remoteItems).distinctBy { it.id }
+                saveCachedCategory(sectionKey, merged)
+            }
+            return enrichWithUserData(remoteItems)
         }
-        return enrichWithUserData(combined)
+
+        if (remoteItems.isNotEmpty()) {
+            saveCachedCategory(sectionKey, remoteItems)
+            return enrichWithUserData(remoteItems)
+        }
+        return enrichWithUserData(loadCachedCategory(sectionKey))
+    }
+
+    suspend fun clearAllDownloadedRecords() {
+        downloadedCartoonDao.clearAllDownloads()
+    }
+
+    fun saveCachedCategory(sectionKey: String, items: List<CartoonItem>) {
+        try {
+            val arr = JSONArray()
+            items.forEach { item ->
+                arr.put(
+                    JSONObject().apply {
+                        put("id", item.id)
+                        put("title", item.title)
+                        put("year", item.year)
+                        put("category", item.category)
+                        put("creator", item.creator)
+                        put("description", item.description)
+                        put("runtime", item.runtime)
+                        put("downloads", item.downloads)
+                        put("thumbnailUrl", item.thumbnailUrl)
+                        put("mp4Filename", item.mp4Filename ?: "")
+                        put("collectionTag", item.collectionTag)
+                    }
+                )
+            }
+            catalogCachePrefs.edit().putString("section_$sectionKey", arr.toString()).apply()
+        } catch (_: Exception) {}
+    }
+
+    fun loadCachedCategory(sectionKey: String): List<CartoonItem> {
+        val raw = catalogCachePrefs.getString("section_$sectionKey", null) ?: return emptyList()
+        return try {
+            val arr = JSONArray(raw)
+            val list = mutableListOf<CartoonItem>()
+            for (i in 0 until arr.length()) {
+                val obj = arr.optJSONObject(i) ?: continue
+                val id = obj.optString("id", "")
+                val title = obj.optString("title", "")
+                if (id.isBlank() || title.isBlank()) continue
+                list.add(
+                    CartoonItem(
+                        id = id,
+                        title = title,
+                        year = obj.optString("year", ""),
+                        category = obj.optString("category", ""),
+                        creator = obj.optString("creator", ""),
+                        description = obj.optString("description", ""),
+                        runtime = obj.optString("runtime", ""),
+                        downloads = obj.optLong("downloads", 0L),
+                        thumbnailUrl = obj.optString("thumbnailUrl", "https://archive.org/services/img/$id"),
+                        mp4Filename = obj.optString("mp4Filename", "").takeIf { it.isNotBlank() },
+                        collectionTag = obj.optString("collectionTag", "classic_cartoons")
+                    )
+                )
+            }
+            enrichWithUserData(list)
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    fun clearCatalogCache() {
+        catalogCachePrefs.edit().clear().apply()
     }
 
     fun enrichWithUserData(items: List<CartoonItem>): List<CartoonItem> {
@@ -387,407 +642,12 @@ class CartoonRepository(
         }
     }
 
-    // Curated high quality catalog to guarantee incredible zero-buffering experience
-    fun getCuratedFeatured(): List<CartoonItem> = listOf(
-        CartoonItem(
-            id = "superman_the_mechanical_monsters",
-            title = "Superman: The Mechanical Monsters",
-            year = "1941",
-            category = "Superman",
-            creator = "Fleischer Studios / Paramount",
-            description = "A criminal mastermind unleashes giant flying robots to loot the city's gold vault. Clark Kent and Lois Lane investigate, prompting Superman into thrilling aerial combat.",
-            runtime = "11:05",
-            downloads = 450000L,
-            mp4Filename = "superman_the_mechanical_monsters_512kb.mp4"
-        ),
-        CartoonItem(
-            id = "popeye_patriotic_popeye",
-            title = "Popeye: Patriotic Popeye",
-            year = "1957",
-            category = "Popeye",
-            creator = "Famous Studios",
-            description = "Popeye tries to keep his mischievous nephews safe during a boisterous Fourth of July holiday, leading to explosive spinach-fueled comedy.",
-            runtime = "6:08",
-            downloads = 320000L,
-            mp4Filename = "popeye_patriotic_popeye_512kb.mp4"
-        ),
-        CartoonItem(
-            id = "Betty_Boop_Poor_Cinderella_1934",
-            title = "Betty Boop: Poor Cinderella",
-            year = "1934",
-            category = "Betty Boop",
-            creator = "Fleischer Studios",
-            description = "The Fleischer brothers' first Cinecolor masterpiece. Betty Boop dreams of escaping her wicked stepfamily and attending Prince Charming's grand ball.",
-            runtime = "10:11",
-            downloads = 280000L,
-            mp4Filename = "Betty_Boop_Poor_Cinderella_1934_512kb.mp4"
-        ),
-        CartoonItem(
-            id = "CopsbusterKeaton",
-            title = "Buster Keaton: Cops (Scored Edition)",
-            year = "1922",
-            category = "Buster Keaton",
-            creator = "Buster Keaton Productions",
-            description = "Accompanied by a lively musical score, Buster accidentally triggers a city-wide police parade chase with slapstick genius.",
-            runtime = "18:15",
-            downloads = 190000L,
-            mp4Filename = "cops_512kb.mp4"
-        ),
-        CartoonItem(
-            id = "superman_eleventh_hour",
-            title = "Superman: Eleventh Hour",
-            year = "1942",
-            category = "Superman",
-            creator = "Fleischer Studios",
-            description = "Superman carries out daring nocturnal sabotage missions in Yokohama harbor, outsmarting enemy searchlights and gun emplacements.",
-            runtime = "8:57",
-            downloads = 210000L,
-            mp4Filename = "superman_eleventh_hour_512kb.mp4"
-        ),
-        CartoonItem(
-            id = "popeye_fright_to_the_finish",
-            title = "Popeye: Fright to the Finish",
-            year = "1954",
-            category = "Popeye",
-            creator = "Famous Studios",
-            description = "On Halloween night, Bluto plots spooky tricks to terrify Olive Oyl and frame Popeye, until a can of spinach turns the haunted tables.",
-            runtime = "6:24",
-            downloads = 275000L,
-            mp4Filename = "popeye_fright_to_the_finish_512kb.mp4"
-        ),
-        CartoonItem(
-            id = "felix_the_cat_the_goos_that_laid_the_golden_egg",
-            title = "Felix the Cat: The Goose That Laid the Golden Egg",
-            year = "1936",
-            category = "Felix the Cat",
-            creator = "Van Beuren Studios",
-            description = "Felix discovers Goldie, a fabulous goose who produces solid golden eggs. When greedy Captain Kidd captures her, Felix launches a daring rescue.",
-            runtime = "7:18",
-            downloads = 224000L,
-            mp4Filename = "felix_the_cat_the_goos_that_laid_the_golden_egg_512kb.mp4"
-        ),
-        CartoonItem(
-            id = "popeye_shuteye_popeye",
-            title = "Popeye: Shuteye Popeye",
-            year = "1952",
-            category = "Popeye",
-            creator = "Famous Studios",
-            description = "Exhausted Popeye tries desperately to get a good night's sleep, but a relentless mouse keeps sabotaging his bedroom.",
-            runtime = "6:33",
-            downloads = 230000L,
-            mp4Filename = "popeye_shuteye_popeye_512kb.mp4"
-        ),
-        CartoonItem(
-            id = "woody_woodpecker_pantry_panic",
-            title = "Woody Woodpecker: Pantry Panic",
-            year = "1941",
-            category = "Classic",
-            creator = "Walter Lantz Productions",
-            description = "Snowed in for winter with an empty larder, Woody Woodpecker and a hungry alley cat engage in manic slapstick hijinks.",
-            runtime = "6:52",
-            downloads = 195000L,
-            mp4Filename = "woody_woodpecker_pantry_panic_512kb.mp4"
-        )
-    )
-
-    fun getCuratedSuperman(): List<CartoonItem> = listOf(
-        CartoonItem(
-            id = "superman_the_mechanical_monsters",
-            title = "Superman: The Mechanical Monsters",
-            year = "1941",
-            category = "Superman",
-            creator = "Fleischer Studios / Paramount",
-            description = "Robots fly across the metropolis looting jewels and bullion. Lois Lane is trapped inside a mechanical monster until Superman arrives.",
-            runtime = "11:05",
-            mp4Filename = "superman_the_mechanical_monsters_512kb.mp4"
-        ),
-        CartoonItem(
-            id = "superman_1941",
-            title = "Superman: The Mad Scientist",
-            year = "1941",
-            category = "Superman",
-            creator = "Fleischer Studios",
-            description = "The Academy Award-nominated debut. A mad scientist threatens to melt the city with his electro-magnetic death beam.",
-            runtime = "10:27",
-            mp4Filename = "superman_1941_512kb.mp4"
-        ),
-        CartoonItem(
-            id = "superman_billion_dollar_limited",
-            title = "Superman: Billion Dollar Limited",
-            year = "1942",
-            category = "Superman",
-            creator = "Fleischer Studios",
-            description = "Armored bandits hijack a high-speed gold bullion express train with Lois Lane aboard, forcing Superman into a breathtaking locomotive rescue.",
-            runtime = "8:38"
-        ),
-        CartoonItem(
-            id = "superman_the_arctic_giant",
-            title = "Superman: The Arctic Giant",
-            year = "1942",
-            category = "Superman",
-            creator = "Fleischer Studios",
-            description = "A prehistoric dinosaur frozen in Siberian ice thaws inside Metropolis Museum and rampages downtown until Superman intervenes.",
-            runtime = "8:45"
-        ),
-        CartoonItem(
-            id = "superman_the_bulleteers",
-            title = "Superman: The Bulleteers",
-            year = "1942",
-            category = "Superman",
-            creator = "Fleischer Studios",
-            description = "Masked criminals pilot a jet-powered bullet car through city skyscrapers, challenging Superman to stop the armored rocket mid-flight.",
-            runtime = "8:05"
-        ),
-        CartoonItem(
-            id = "superman_magnetic_telescope",
-            title = "Superman: The Magnetic Telescope",
-            year = "1942",
-            category = "Superman",
-            creator = "Fleischer Studios",
-            description = "A rogue astronomer's giant magnetic beam pulls a blazing comet straight toward Metropolis, sparking an apocalyptic race against time.",
-            runtime = "7:40"
-        ),
-        CartoonItem(
-            id = "superman_electric_earthquake",
-            title = "Superman: Electric Earthquake",
-            year = "1942",
-            category = "Superman",
-            creator = "Fleischer Studios",
-            description = "Undersea seismic generators threaten to sink Manhattan beneath the waves unless Superman destroys the subterranean power cables.",
-            runtime = "8:40"
-        ),
-        CartoonItem(
-            id = "superman_eleventh_hour",
-            title = "Superman: Eleventh Hour",
-            year = "1942",
-            category = "Superman",
-            creator = "Fleischer Studios",
-            description = "Clark Kent escapes a POW camp to execute precision sabotage across harbor shipyards, dodging torpedo nets and sirens.",
-            runtime = "8:57",
-            mp4Filename = "superman_eleventh_hour_512kb.mp4"
-        )
-    )
-
-    fun getCuratedClassicsAndSciFi(): List<CartoonItem> = listOf(
-        CartoonItem(
-            id = "a_tale_of_two_kitties",
-            title = "A Tale of Two Kitties (1942)",
-            year = "1942",
-            category = "Slapstick & Sci-Fi",
-            creator = "Leon Schlesinger / Merrie Melodies",
-            description = "Two scheming alley cats, Babbit and Catstello, try every slapstick trick in the book to catch a clever little bird in this classic golden-age chase.",
-            runtime = "6:45",
-            downloads = 310000L
-        ),
-        CartoonItem(
-            id = "falling_hare",
-            title = "Falling Hare (1943)",
-            year = "1943",
-            category = "Slapstick & Sci-Fi",
-            creator = "Leon Schlesinger / Merrie Melodies",
-            description = "A mischievous aviation gremlin sabotages a bomber mid-flight, triggering dizzying high-altitude cartoon chaos.",
-            runtime = "8:25",
-            downloads = 285000L
-        ),
-        CartoonItem(
-            id = "wackiki_wabbit",
-            title = "Wackiki Wabbit (1943)",
-            year = "1943",
-            category = "Slapstick & Sci-Fi",
-            creator = "Leon Schlesinger / Merrie Melodies",
-            description = "Two shipwrecked castaways on a tropical island try to turn a witty rabbit into dinner, only to be outsmarted at every turn.",
-            runtime = "6:54",
-            downloads = 260000L
-        ),
-        CartoonItem(
-            id = "yankee_doodle_daffy",
-            title = "Yankee Doodle Daffy (1943)",
-            year = "1943",
-            category = "Slapstick & Sci-Fi",
-            creator = "Leon Schlesinger / Looney Tunes",
-            description = "A fast-talking talent agent goes to outrageous musical and acrobatic lengths to pitch his star client before a big producer leaves town.",
-            runtime = "6:48",
-            downloads = 240000L
-        ),
-        CartoonItem(
-            id = "casper_the_friendly_ghost_1945",
-            title = "Casper: The Friendly Ghost",
-            year = "1945",
-            category = "Slapstick & Sci-Fi",
-            creator = "Famous Studios",
-            description = "The heartwarming debut of Casper, a gentle young ghost who would much rather make friends than haunt houses.",
-            runtime = "7:50",
-            downloads = 290000L
-        ),
-        CartoonItem(
-            id = "herman_and_katnip_mice_meeting_you",
-            title = "Herman & Katnip: Mice Meeting You",
-            year = "1950",
-            category = "Slapstick & Sci-Fi",
-            creator = "Famous Studios",
-            description = "Classic cat-and-mouse slapstick mayhem! Streetwise mouse Herman defends his pantry pals from Katnip's elaborate traps.",
-            runtime = "6:42",
-            downloads = 185000L
-        ),
-        CartoonItem(
-            id = "woody_woodpecker_pantry_panic",
-            title = "Woody Woodpecker: Pantry Panic",
-            year = "1941",
-            category = "Slapstick & Sci-Fi",
-            creator = "Walter Lantz Productions",
-            description = "Snowed in for winter with an empty larder, Woody Woodpecker and a hungry alley cat engage in manic slapstick hijinks.",
-            runtime = "6:52",
-            downloads = 195000L,
-            mp4Filename = "woody_woodpecker_pantry_panic_512kb.mp4"
-        ),
-        CartoonItem(
-            id = "granite_hotel",
-            title = "Stone Age Cartoons: Granite Hotel",
-            year = "1940",
-            category = "Slapstick & Sci-Fi",
-            creator = "Fleischer Studios",
-            description = "Twenty years before TV's prehistoric sitcoms, Fleischer Studios imagined dinosaurs as bellhops, woolly mammoths as showers, and rocky hotel comedy!",
-            runtime = "6:38",
-            downloads = 162000L
-        ),
-        CartoonItem(
-            id = "colonel_bleep_1",
-            title = "Colonel Bleep: Retro Space Adventures",
-            year = "1957",
-            category = "Slapstick & Sci-Fi",
-            creator = "Soundac Productions",
-            description = "The first color cartoon made for television! Futurist extraterrestrial Colonel Bleep and his sidekicks Scratch and Squeak patrol Zero Zero Island in space.",
-            runtime = "5:30",
-            downloads = 148000L
-        )
-    )
-
-    fun getCuratedPopeye(): List<CartoonItem> = listOf(
-        CartoonItem(
-            id = "popeye_patriotic_popeye",
-            title = "Patriotic Popeye",
-            year = "1957",
-            category = "Popeye",
-            creator = "Famous Studios",
-            description = "Popeye babysits his rowdy nephews on Independence Day with hilarious pyrotechnic mishaps.",
-            runtime = "6:08",
-            mp4Filename = "popeye_patriotic_popeye_512kb.mp4"
-        ),
-        CartoonItem(
-            id = "popeye_fright_to_the_finish",
-            title = "Fright to the Finish",
-            year = "1954",
-            category = "Popeye",
-            creator = "Famous Studios",
-            description = "Halloween hijinks with Bluto pretending to be a headless ghost to woo Olive Oyl.",
-            runtime = "6:24",
-            mp4Filename = "popeye_fright_to_the_finish_512kb.mp4"
-        ),
-        CartoonItem(
-            id = "popeye_taxi-turvey",
-            title = "Taxi-Turvy",
-            year = "1954",
-            category = "Popeye",
-            creator = "Famous Studios",
-            description = "Popeye and Bluto operate competing taxicab businesses and fight over Olive Oyl's fare across downtown traffic.",
-            runtime = "6:12",
-            mp4Filename = "popeye_taxi-turvey_512kb.mp4"
-        ),
-        CartoonItem(
-            id = "popeye_shuteye_popeye",
-            title = "Shuteye Popeye",
-            year = "1952",
-            category = "Popeye",
-            creator = "Famous Studios",
-            description = "Popeye's quest for sleep turns into an epic miniature war against a defiant mouse.",
-            runtime = "6:33",
-            mp4Filename = "popeye_shuteye_popeye_512kb.mp4"
-        )
-    )
-
-    fun getCuratedBettyBoop(): List<CartoonItem> = listOf(
-        CartoonItem(
-            id = "Betty_Boop_Poor_Cinderella_1934",
-            title = "Betty Boop: Poor Cinderella",
-            year = "1934",
-            category = "Betty Boop",
-            creator = "Fleischer Studios",
-            description = "Color classic! Betty gets help from her Fairy Godmother to meet Prince Charming in a dazzling castle ballroom.",
-            runtime = "10:11",
-            mp4Filename = "Betty_Boop_Poor_Cinderella_1934_512kb.mp4"
-        ),
-        CartoonItem(
-            id = "bb_snow_white",
-            title = "Betty Boop: Snow White",
-            year = "1933",
-            category = "Betty Boop",
-            creator = "Fleischer Studios",
-            description = "Surreal jazz masterpiece featuring Cab Calloway's iconic rotoscoped vocal performance of St. James Infirmary Blues.",
-            runtime = "7:08",
-            mp4Filename = "bb_snow_white_512kb.mp4"
-        ),
-        CartoonItem(
-            id = "bb_minnie_the_moocher",
-            title = "Betty Boop: Minnie the Moocher",
-            year = "1932",
-            category = "Betty Boop",
-            creator = "Fleischer Studios",
-            description = "Betty and Bimbo venture into a haunted cave where Cab Calloway and His Orchestra perform Minnie the Moocher.",
-            runtime = "7:45",
-            mp4Filename = "bb_minnie_the_moocher_512kb.mp4"
-        ),
-        CartoonItem(
-            id = "bb_and_grampy",
-            title = "Betty Boop and Grampy",
-            year = "1935",
-            category = "Betty Boop",
-            creator = "Fleischer Studios",
-            description = "Betty visits eccentric inventor Grampy, whose musical contraptions turn his house into a swinging dance party.",
-            runtime = "7:05",
-            mp4Filename = "bb_and_grampy_512kb.mp4"
-        )
-    )
-
-    fun getCuratedSerials(): List<CartoonItem> = listOf(
-        CartoonItem(
-            id = "felix_the_cat_the_goos_that_laid_the_golden_egg",
-            title = "Felix: The Goose That Laid The Golden Egg",
-            year = "1936",
-            category = "Serials & Slapstick",
-            creator = "Van Beuren Studios",
-            description = "Felix defends his prize egg-laying goose against pirates and castle guards in vivid early Technicolor with orchestral sound.",
-            runtime = "7:18",
-            mp4Filename = "felix_the_cat_the_goos_that_laid_the_golden_egg_512kb.mp4"
-        ),
-        CartoonItem(
-            id = "Felix_BoldKingCole",
-            title = "Felix: Bold King Cole",
-            year = "1936",
-            category = "Serials & Slapstick",
-            creator = "Van Beuren Studios",
-            description = "Felix encounters the boastful King Cole, who must learn true humility when singing castle ghosts appear.",
-            runtime = "7:34",
-            mp4Filename = "Felix_BoldKingCole_512kb.mp4"
-        ),
-        CartoonItem(
-            id = "CopsbusterKeaton",
-            title = "Buster Keaton: Cops (Scored Edition)",
-            year = "1922",
-            category = "Serials & Slapstick",
-            creator = "Buster Keaton",
-            description = "Keaton's legendary slapstick chase classic accompanied by a full ragtime-era musical score.",
-            runtime = "18:15",
-            mp4Filename = "cops_512kb.mp4"
-        ),
-        CartoonItem(
-            id = "disorder_in_the_court",
-            title = "Three Stooges: Disorder in the Court",
-            year = "1936",
-            category = "Serials & Slapstick",
-            creator = "Columbia Pictures",
-            description = "Moe, Larry, and Curly turn a solemn courtroom trial into musical and slapstick pandemonium.",
-            runtime = "16:51",
-            mp4Filename = "disorder_in_the_court_512kb.mp4"
-        )
-    )
+    companion object {
+        const val SECTION_FEATURED = "featured"
+        const val SECTION_SUPERMAN = "superman"
+        const val SECTION_POPEYE = "popeye"
+        const val SECTION_BETTY = "betty"
+        const val SECTION_CLASSICS_SCIFI = "classics_scifi"
+        const val SECTION_SERIALS = "serials"
+    }
 }

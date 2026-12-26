@@ -1,6 +1,8 @@
 package com.example.data.ai
 
 import android.content.Context
+import com.example.R
+import com.example.data.model.CartoonItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
@@ -9,7 +11,7 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
-import com.example.data.model.CartoonItem
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 data class ArchivalNote(
@@ -22,15 +24,7 @@ data class ArchivalNote(
 
 /**
  * Smart Zero-Cost + Optional BYOK ("Bring Your Own Key") AI Film Historian & Mood Curator.
- *
- * - Default Mode ($0 Developer Cost, 100% On-Device):
- *   Generates rich archival historian commentary, animation studio technique notes,
- *   mood-based recommendations, and interactive Q&A locally without any paid cloud API.
- *   Pairs with Android's built-in on-device TextToSpeech for living-room TV audio narration.
- *
- * - Optional BYOK Mode ($0 Developer Cost, User-Provided Personal Key):
- *   Allows enthusiasts to optionally save their own personal Gemini API key in local
- *   SharedPreferences to query Gemini directly from their device.
+ * All local notes and Q&A templates resolve from Android string resources across all supported locales.
  */
 object ArchivalHistorianHelper {
 
@@ -56,55 +50,60 @@ object ArchivalHistorianHelper {
 
     fun hasUserApiKey(context: Context): Boolean = getUserApiKey(context).isNotBlank()
 
-    fun buildArchivalNote(cartoon: CartoonItem): ArchivalNote {
+    fun buildArchivalNote(context: Context, cartoon: CartoonItem): ArchivalNote {
         val titleLower = cartoon.title.lowercase()
         val creatorLower = cartoon.creator.lowercase()
         val yearNum = cartoon.year.filter { it.isDigit() }.toIntOrNull() ?: 1940
+        val displayYear = cartoon.year.ifBlank { context.getString(R.string.fallback_year_era) }
+        val displayCreator = cartoon.creator.ifBlank { context.getString(R.string.fallback_creator_classic_animation) }
+        val displayRuntime = cartoon.runtime.ifBlank { context.getString(R.string.fallback_runtime_short) }
 
-        val studioTechnique = when {
+        val studioTechniqueRes = when {
             titleLower.contains("superman") || (creatorLower.contains("fleischer") && yearNum in 1941..1943) ->
-                "Produced by Fleischer Studios using three-strip Technicolor, lush Art Deco theatrical backgrounds, and rotoscoped action sequences with budgets reaching $50,000 per short."
+                R.string.historian_tech_superman
             titleLower.contains("popeye") && yearNum <= 1942 ->
-                "Filmed at Fleischer Studios using Max Fleischer's patented 3D 'Stereoptical Process'—hand-cel animation photographed in front of rotating physical miniature tabletop sets."
+                R.string.historian_tech_popeye_early
             titleLower.contains("popeye") ->
-                "Produced by Famous Studios with high-contrast theatrical cel painting, brassy orchestral scores, and Jack Mercer's signature improvised muttering vocals."
+                R.string.historian_tech_popeye_famous
             titleLower.contains("betty boop") || titleLower.contains("bimbo") || titleLower.contains("koko") ->
-                "Crafted in New York's Inkwell / Fleischer Studios using rubber-hose ink-and-paint animation and early Western Electric optical sound-on-film synchronization."
+                R.string.historian_tech_betty
             titleLower.contains("stone age") || titleLower.contains("granite hotel") ->
-                "Produced in 1940 by Fleischer Studios as part of the 'Stone Age Cartoons' series—pioneering prehistoric gag comedy two decades before prime-time TV cartoons."
+                R.string.historian_tech_stone_age
             titleLower.contains("bleep") || creatorLower.contains("soundac") ->
-                "Created in 1957 by Robert D. Buchanan at Soundac Productions in Miami as the very first animated sci-fi series produced in color specifically for television."
+                R.string.historian_tech_bleep
             titleLower.contains("casper") || titleLower.contains("herman") || titleLower.contains("katnip") ->
-                "Animated by Famous Studios (Paramount's successor to Fleischer Studios) using rich Technicolor cel shading and fast-paced orchestral slapstick timing."
+                R.string.historian_tech_casper
             titleLower.contains("kitties") || titleLower.contains("hare") || titleLower.contains("wabbit") || titleLower.contains("daffy") || creatorLower.contains("schlesinger") ->
-                "Directed at Termite Terrace under Leon Schlesinger Productions with snappy timing, Carl Stalling's musical cues, and iconic golden-age vocal characterizations."
+                R.string.historian_tech_schlesinger
             titleLower.contains("woody") || creatorLower.contains("lantz") ->
-                "Produced by Walter Lantz Productions with vibrant Universal theatrical ink-and-paint and energetic manic slapstick animation."
+                R.string.historian_tech_woody
             titleLower.contains("felix") ->
-                "Pioneered by Otto Messmer and Pat Sullivan Studios with expressive visual pantomime, surreal metamorphosing question marks, and high-contrast ink linework."
+                R.string.historian_tech_felix
             titleLower.contains("keaton") || titleLower.contains("stooges") || creatorLower.contains("keaton") ->
-                "Captured on 35mm nitrate cinema stock using wide-angle Master Shots so audiences could verify every physical stunt was performed live in a single take."
+                R.string.historian_tech_keaton
             else ->
-                "Hand-inked on celluloid sheets over watercolor theatrical backgrounds and photographed frame-by-frame onto 35mm theatrical film at 24 frames per second."
+                R.string.historian_tech_default
         }
+        val studioTechnique = context.getString(studioTechniqueRes)
 
-        val historicalContext = when {
-            yearNum < 1930 ->
-                "Released in ${cartoon.year} during the Silent-to-Sound transition era, when theatrical shorts preceded every feature film in grand movie palaces."
-            yearNum in 1930..1939 ->
-                "Premiered in ${cartoon.year} during the Golden Age of 1930s Jazz Age animation, offering Depression-era theatergoers surreal escapism and big-band rhythms."
-            yearNum in 1940..1945 ->
-                "Theatrically exhibited in ${cartoon.year} during the early 1940s cinema boom, when animated serials pushed dramatic lighting and cinematic camera angles."
-            else ->
-                "Released in ${cartoon.year} during the post-war mid-century animation era, transitioning classic theatrical characters toward modern Technicolor storytelling."
+        val historicalContextRes = when {
+            yearNum < 1930 -> R.string.historian_era_pre1930
+            yearNum in 1930..1939 -> R.string.historian_era_1930s
+            yearNum in 1940..1945 -> R.string.historian_era_1940s
+            else -> R.string.historian_era_postwar
         }
+        val historicalContext = context.getString(historicalContextRes, displayYear)
 
-        val preservationFact =
-            "Preserved in the Internet Archive public domain collection from archival 16mm and 35mm exhibition prints (${cartoon.runtime})."
-
-        val headline = "${cartoon.year} • ${cartoon.creator} Archival Dossier"
-        val spokenSummary =
-            "${cartoon.title}, released in ${cartoon.year} by ${cartoon.creator}. $studioTechnique $historicalContext"
+        val preservationFact = context.getString(R.string.historian_preservation_fact, displayRuntime)
+        val headline = context.getString(R.string.historian_headline, displayYear, displayCreator)
+        val spokenSummary = context.getString(
+            R.string.historian_spoken_summary,
+            cartoon.title,
+            displayYear,
+            displayCreator,
+            studioTechnique,
+            historicalContext
+        )
 
         return ArchivalNote(
             headline = headline,
@@ -115,23 +114,18 @@ object ArchivalHistorianHelper {
         )
     }
 
-    /**
-     * Answers a user question about the cartoon:
-     * - If the user configured their own personal Gemini API key (BYOK), queries Gemini directly
-     *   from the user's device ($0 developer cost) and falls back gracefully if offline/invalid.
-     * - Otherwise, uses the instant on-device Archival Historian knowledge engine ($0 cost).
-     */
     suspend fun askHistorian(
         context: Context,
         cartoon: CartoonItem,
         question: String,
         topicKey: String? = null
     ): Result<String> = withContext(Dispatchers.IO) {
-        val note = buildArchivalNote(cartoon)
+        val note = buildArchivalNote(context, cartoon)
         val userKey = getUserApiKey(context)
 
         if (userKey.isNotBlank()) {
             try {
+                val targetLanguage = Locale.getDefault().displayLanguage.ifBlank { "English" }
                 val prompt = """
                     You are the RetroToon TV Archival Film Historian specializing in 1920s-1950s public domain animation and classic cinema.
                     Short Title: ${cartoon.title} (${cartoon.year})
@@ -141,6 +135,7 @@ object ArchivalHistorianHelper {
                     
                     User Question: $question
                     Answer concisely in 2 to 4 engaging sentences suitable for a classic movie theater program.
+                    Respond in $targetLanguage.
                 """.trimIndent()
 
                 val payload = JSONObject().apply {
@@ -176,45 +171,52 @@ object ArchivalHistorianHelper {
                             return@withContext Result.success(firstPart)
                         }
                     } else {
+                        val fallbackNote = context.getString(R.string.historian_byok_fallback_note, response.code)
                         return@withContext Result.success(
-                            answerLocally(cartoon, note, question, topicKey) +
-                                "\n\n(Note: Personal Gemini key returned HTTP ${response.code}; answered via Built-in On-Device Historian.)"
+                            answerLocally(context, cartoon, note, question, topicKey) + "\n\n" + fallbackNote
                         )
                     }
                 }
             } catch (_: Exception) {
                 return@withContext Result.success(
-                    answerLocally(cartoon, note, question, topicKey)
+                    answerLocally(context, cartoon, note, question, topicKey)
                 )
             }
         }
 
-        Result.success(answerLocally(cartoon, note, question, topicKey))
+        Result.success(answerLocally(context, cartoon, note, question, topicKey))
     }
 
     private fun answerLocally(
+        context: Context,
         cartoon: CartoonItem,
         note: ArchivalNote,
         question: String,
         topicKey: String? = null
     ): String {
         val q = question.lowercase()
+        val displayYear = cartoon.year.ifBlank { context.getString(R.string.fallback_year_era) }
+        val displayCreator = cartoon.creator.ifBlank { context.getString(R.string.fallback_creator_classic_animation) }
         return when {
             topicKey == "technique" || q.contains("how") || q.contains("animat") || q.contains("tech") || q.contains("style") || q.contains("3d") ->
-                "Animation & Technique: ${note.studioTechnique} Every frame was photographed onto 35mm film before digital restoration for the Internet Archive."
+                context.getString(R.string.historian_qa_technique, note.studioTechnique)
             topicKey == "music" || q.contains("music") || q.contains("sound") || q.contains("voice") || q.contains("audio") ->
-                "Sound & Music: '${cartoon.title}' (${cartoon.year}) features vintage optical sound-on-film recording (${cartoon.creator}). In RetroToon TV's player, you can toggle Optical Audio Boost (+5.5 dB) or 1920s Ragtime Piano accompaniment."
+                context.getString(R.string.historian_qa_music, cartoon.title, displayYear, displayCreator)
             topicKey == "public_domain" || q.contains("public domain") || q.contains("legal") || q.contains("copyright") || q.contains("archive") ->
-                "Public Domain Status: '${cartoon.title}' (${cartoon.year}) entered the public domain after its initial 28-year US copyright term under the 1909 Copyright Act lapsed without renewal, and is preserved by the Internet Archive."
+                context.getString(R.string.historian_qa_public_domain, cartoon.title, displayYear)
             else ->
-                "'${cartoon.title}' (${cartoon.year}) by ${cartoon.creator}: ${cartoon.description} ${note.historicalContext} ${note.studioTechnique}"
+                context.getString(
+                    R.string.historian_qa_general,
+                    cartoon.title,
+                    displayYear,
+                    displayCreator,
+                    cartoon.description,
+                    note.historicalContext,
+                    note.studioTechnique
+                )
         }
     }
 
-    /**
-     * Converts a spoken natural-language voice command (e.g., "Play 1930s Betty Boop jazz cartoons")
-     * into an effective Internet Archive search query at $0 cost on-device.
-     */
     fun extractSearchKeywordsFromVoice(spokenText: String): String {
         val raw = spokenText.trim()
         if (raw.isEmpty()) return ""
@@ -241,4 +243,3 @@ object ArchivalHistorianHelper {
         }
     }
 }
-

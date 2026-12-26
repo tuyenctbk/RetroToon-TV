@@ -1,30 +1,25 @@
 package com.example.data.api
 
+import android.content.Context
 import android.util.Log
-import com.example.data.model.ArchiveDoc
-import com.example.data.model.ArchiveFileEntry
+import com.example.BuildConfig
+import com.example.R
 import com.example.data.model.CartoonItem
-import com.squareup.moshi.Moshi
-import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import org.json.JSONArray
 import org.json.JSONObject
 import java.net.URLEncoder
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
-import org.json.JSONArray
 
-class ArchiveApiClient {
+class ArchiveApiClient(private val context: Context? = null) {
 
     private val client = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(20, TimeUnit.SECONDS)
-        .build()
-
-    private val moshi = Moshi.Builder()
-        .add(KotlinJsonAdapterFactory())
         .build()
 
     private fun extractJsonText(raw: Any?, joiner: String = ", "): String? {
@@ -45,22 +40,29 @@ class ArchiveApiClient {
     }
 
     private fun extractCleanYear(raw: Any?): String {
-        val text = extractJsonText(raw, " ") ?: return "1940s"
+        val fallbackYear = context?.getString(R.string.fallback_year_era) ?: "1940s"
+        val text = extractJsonText(raw, " ") ?: return fallbackYear
         val match = Regex("\\b(19\\d{2}|20\\d{2})\\b").find(text)
-        return match?.value ?: text.filter { it.isDigit() }.take(4).ifBlank { "1940s" }
+        return match?.value ?: text.filter { it.isDigit() }.take(4).ifBlank { fallbackYear }
     }
 
-    suspend fun searchCartoons(query: String, rows: Int = 30): List<CartoonItem> = withContext(Dispatchers.IO) {
+    suspend fun searchCartoons(
+        query: String,
+        rows: Int = 30,
+        categoryLabel: String = "",
+        page: Int = 1
+    ): List<CartoonItem> = withContext(Dispatchers.IO) {
         val results = mutableListOf<CartoonItem>()
         try {
+            val safePage = page.coerceAtLeast(1)
             val encodedQuery = URLEncoder.encode(query, "UTF-8")
             val url = "https://archive.org/advancedsearch.php?q=$encodedQuery" +
-                    "&fl[]=identifier,title,description,year,creator,downloads,runtime,mediatype" +
-                    "&sort[]=downloads+desc&rows=$rows&page=1&output=json"
+                "&fl[]=identifier,title,description,year,creator,downloads,runtime,mediatype" +
+                "&sort[]=downloads+desc&rows=$rows&page=$safePage&output=json"
 
             val request = Request.Builder()
                 .url(url)
-                .header("User-Agent", "RetroToonTV-Leanback/${com.example.BuildConfig.VERSION_NAME} (Android Leanback)")
+                .header("User-Agent", "RetroToonTV-Leanback/${BuildConfig.VERSION_NAME} (Android Leanback)")
                 .build()
 
             client.newCall(request).execute().use { response ->
@@ -74,6 +76,10 @@ class ArchiveApiClient {
                 val respObj = jsonRoot.optJSONObject("response") ?: return@withContext emptyList()
                 val docsArray = respObj.optJSONArray("docs") ?: return@withContext emptyList()
 
+                val fallbackCreator = context?.getString(R.string.fallback_creator_classic_animation) ?: ""
+                val fallbackDesc = context?.getString(R.string.fallback_desc_vintage_classic) ?: ""
+                val fallbackRuntime = context?.getString(R.string.fallback_runtime_short) ?: "8m"
+
                 for (i in 0 until docsArray.length()) {
                     val docObj = docsArray.optJSONObject(i) ?: continue
                     val identifier = docObj.optString("identifier", "")
@@ -83,20 +89,21 @@ class ArchiveApiClient {
                     val cleanTitle = rawTitle.replace(Regex("(?i)\\.mp4$"), "").trim()
                     if (cleanTitle.isBlank()) continue
                     val yearStr = extractCleanYear(docObj.opt("year"))
-                    val creatorStr = extractJsonText(docObj.opt("creator"), ", ") ?: "Classic Animation"
+                    val creatorStr = extractJsonText(docObj.opt("creator"), ", ") ?: fallbackCreator
                     val descStr = extractJsonText(docObj.opt("description"), " ")
                         ?.replace(Regex("<[^>]*>"), " ")
                         ?.replace(Regex("\\s+"), " ")
                         ?.trim()
-                        ?: "Vintage cartoon classic."
+                        ?: fallbackDesc
                     val downloadsCount = docObj.optLong("downloads", 0L)
-                    val runtimeStr = extractJsonText(docObj.opt("runtime"), " ") ?: "8m"
+                    val runtimeStr = extractJsonText(docObj.opt("runtime"), " ") ?: fallbackRuntime
 
                     results.add(
                         CartoonItem(
                             id = identifier,
                             title = cleanTitle,
                             year = yearStr,
+                            category = categoryLabel,
                             creator = creatorStr,
                             description = descStr,
                             runtime = runtimeStr,
@@ -122,7 +129,7 @@ class ArchiveApiClient {
             val url = "https://archive.org/metadata/$identifier/files"
             val request = Request.Builder()
                 .url(url)
-                .header("User-Agent", "RetroToonTV-Leanback/${com.example.BuildConfig.VERSION_NAME} (Android Leanback)")
+                .header("User-Agent", "RetroToonTV-Leanback/${BuildConfig.VERSION_NAME} (Android Leanback)")
                 .build()
 
             client.newCall(request).execute().use { response ->
@@ -153,7 +160,6 @@ class ArchiveApiClient {
                 val combined = mp4List + fallbackVideoList
                 if (combined.isEmpty()) return@withContext emptyList()
 
-                // Sort: MP4s with sound first (512kb -> standard mp4 -> ia.mp4), then fallback containers
                 return@withContext combined.sortedWith(
                     compareByDescending<String> { it.endsWith(".mp4", ignoreCase = true) || it.endsWith(".m4v", ignoreCase = true) }
                         .thenByDescending { !it.contains("silent", ignoreCase = true) }

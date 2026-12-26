@@ -346,7 +346,10 @@ fun DonationDialog(
                         },
                         onCopyLink = {
                             val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                            val clip = ClipData.newPlainText("PayPal Link", "https://paypal.me/retrotoontv/${selectedPresetAmount}USD")
+                            val clip = ClipData.newPlainText(
+                                context.getString(R.string.clipboard_paypal_link),
+                                "https://paypal.me/retrotoontv/${selectedPresetAmount}USD"
+                            )
                             cm.setPrimaryClip(clip)
                             Toast.makeText(context, context.getString(R.string.paypal_copied_toast), Toast.LENGTH_SHORT).show()
                         }
@@ -355,7 +358,10 @@ fun DonationDialog(
                         onOpenKofi = { donationManager.openKofi() },
                         onCopyKofi = {
                             val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                            val clip = ClipData.newPlainText("Ko-fi Link", "https://ko-fi.com/retrotoontv")
+                            val clip = ClipData.newPlainText(
+                                context.getString(R.string.clipboard_kofi_link),
+                                "https://ko-fi.com/retrotoontv"
+                            )
                             cm.setPrimaryClip(clip)
                             Toast.makeText(context, context.getString(R.string.kofi_copied_toast), Toast.LENGTH_SHORT).show()
                         }
@@ -451,7 +457,7 @@ private fun GooglePlayTiersView(
                         ),
                         shape = RoundedCornerShape(8.dp),
                         modifier = Modifier
-                            .height(34.dp)
+                            .heightIn(min = 48.dp)
                             .focusProperties { canFocus = false }
                     ) {
                         Text(tier.price, fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
@@ -523,52 +529,39 @@ private fun PayPalView(
 
         Spacer(modifier = Modifier.height(14.dp))
 
-        // Live Generated Retro QR Code Pattern
-        Card(
-            colors = CardDefaults.cardColors(containerColor = Color.White),
-            shape = RoundedCornerShape(12.dp),
-            modifier = Modifier.size(140.dp)
+        // Honest PayPal support summary card (no decorative/unscannable QR code)
+        Surface(
+            color = Color(0xFF0070BA).copy(alpha = 0.14f),
+            shape = RoundedCornerShape(16.dp),
+            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF0070BA).copy(alpha = 0.5f)),
+            modifier = Modifier.fillMaxWidth()
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(1f)
-                    .padding(12.dp),
-                contentAlignment = Alignment.Center
+            Column(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Procedural QR Code Canvas pattern
-                Canvas(modifier = Modifier.fillMaxWidth().aspectRatio(1f)) {
-                    val cells = 15
-                    val cellSize = size.width / cells
-                    for (r in 0 until cells) {
-                        for (c in 0 until cells) {
-                            // Classic QR corner finders
-                            val isTopLeftCorner = (r < 4 && c < 4)
-                            val isTopRightCorner = (r < 4 && c >= cells - 4)
-                            val isBottomLeftCorner = (r >= cells - 4 && c < 4)
-                            val isData = ((r * 7 + c * 13 + selectedAmount) % 3 == 0)
-
-                            if (isTopLeftCorner || isTopRightCorner || isBottomLeftCorner || isData) {
-                                drawRect(
-                                    color = Color.Black,
-                                    topLeft = Offset(c * cellSize, r * cellSize),
-                                    size = Size(cellSize * 0.9f, cellSize * 0.9f)
-                                )
-                            }
-                        }
-                    }
-                }
+                Icon(
+                    imageVector = Icons.Default.Favorite,
+                    contentDescription = null,
+                    tint = RetroGold,
+                    modifier = Modifier.size(28.dp)
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "$$selectedAmount USD",
+                    color = Color.White,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "paypal.me/retrotoontv/${selectedAmount}USD",
+                    color = RetroGold,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium
+                )
             }
         }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Text(
-            text = "paypal.me/retrotoontv/${selectedAmount}USD",
-            color = RetroGold,
-            fontSize = 11.5.sp,
-            fontWeight = FontWeight.Medium
-        )
 
         Spacer(modifier = Modifier.height(12.dp))
 
@@ -588,7 +581,7 @@ private fun PayPalView(
                 shape = RoundedCornerShape(8.dp),
                 modifier = Modifier
                     .weight(1.4f)
-                    .height(42.dp)
+                    .heightIn(min = 48.dp)
                     .onFocusChanged { openPayPalFocused = it.isFocused }
             ) {
                 Icon(imageVector = Icons.Default.OpenInBrowser, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -606,7 +599,7 @@ private fun PayPalView(
                 shape = RoundedCornerShape(8.dp),
                 modifier = Modifier
                     .weight(1f)
-                    .height(42.dp)
+                    .heightIn(min = 48.dp)
                     .onFocusChanged { copyPayPalFocused = it.isFocused }
             ) {
                 Icon(imageVector = Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -679,7 +672,7 @@ private fun KofiView(
                 shape = RoundedCornerShape(8.dp),
                 modifier = Modifier
                     .weight(1.4f)
-                    .height(42.dp)
+                    .heightIn(min = 48.dp)
                     .onFocusChanged { openKofiFocused = it.isFocused }
             ) {
                 Icon(imageVector = Icons.Default.OpenInBrowser, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -697,7 +690,7 @@ private fun KofiView(
                 shape = RoundedCornerShape(8.dp),
                 modifier = Modifier
                     .weight(1f)
-                    .height(42.dp)
+                    .heightIn(min = 48.dp)
                     .onFocusChanged { copyKofiFocused = it.isFocused }
             ) {
                 Icon(imageVector = Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))

@@ -2,26 +2,159 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Privacy Policy - RetroToon TV</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Privacy Policy — RetroToon TV</title>
+    <style>
+        :root {
+            color-scheme: dark light;
+            --bg: #0E0E26;
+            --card: #161636;
+            --text: #F2F0E6;
+            --muted: #B8B6C8;
+            --accent: #F4B942;
+            --border: #2B2B57;
+        }
+        @media (prefers-color-scheme: light) {
+            :root {
+                --bg: #F8F7F2;
+                --card: #FFFFFF;
+                --text: #1B1B2F;
+                --muted: #4D4E68;
+                --accent: #9E6B00;
+                --border: #E2DFD5;
+            }
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            padding: 24px 16px 48px;
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            line-height: 1.65;
+        }
+        main {
+            max-width: 780px;
+            margin: 0 auto;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 32px 28px;
+        }
+        h1 {
+            margin: 0 0 6px;
+            font-size: 1.85rem;
+            letter-spacing: 0.01em;
+        }
+        .meta {
+            margin: 0 0 24px;
+            color: var(--muted);
+            font-size: 0.95rem;
+        }
+        .summary {
+            border-left: 4px solid var(--accent);
+            padding: 12px 16px;
+            margin: 0 0 24px;
+            background: rgba(244, 185, 66, 0.08);
+            border-radius: 0 10px 10px 0;
+        }
+        h2 {
+            margin: 28px 0 8px;
+            font-size: 1.2rem;
+            color: var(--accent);
+        }
+        p, li {
+            color: var(--text);
+            font-size: 0.98rem;
+        }
+        ul {
+            padding-left: 20px;
+            margin: 8px 0 12px;
+        }
+        li { margin-bottom: 6px; }
+        a {
+            color: var(--accent);
+            text-decoration: underline;
+        }
+        footer {
+            margin-top: 32px;
+            padding-top: 16px;
+            border-top: 1px solid var(--border);
+            color: var(--muted);
+            font-size: 0.88rem;
+        }
+    </style>
 </head>
 <body>
+<main>
     <h1>Privacy Policy for RetroToon TV</h1>
-    <p>Last updated: October 28, 2026</p>
-    <p>Your privacy is important to us. This Privacy Policy explains how RetroToon TV ("we", "us", "our") handles your information.</p>
-    
-    <h2>1. Information We Collect</h2>
-    <p>RetroToon TV does not collect, store, or share any personally identifiable information. Your interactions with the application, including the cartoons you watch and your watch progress, are stored locally on your device using a local database. We do not track your activity, collect telemetry, or use analytical tools that identify individual users.</p>
-    
-    <h2>2. Use of Information</h2>
-    <p>Because we do not collect personal information, we do not use, process, or share such data. The app operates entirely offline regarding user data, ensuring that your viewing history and preferences remain private to your device.</p>
-    
-    <h2>3. Third-Party Services</h2>
-    <p>The app fetches media content from the Internet Archive API. Please note that when you interact with content, you may be subject to the Internet Archive's own terms and privacy policies. We do not transmit your data to these services.</p>
-    
-    <h2>4. Changes to This Privacy Policy</h2>
-    <p>We may update this Privacy Policy from time to time. We will notify you of any changes by updating the "Last updated" date on this page.</p>
-    
-    <h2>5. Contact Us</h2>
-    <p>If you have any questions about this Privacy Policy, please contact us at: support@retrotoontv.example</p>
+    <p class="meta"><strong>Effective / Last updated:</strong> December 26, 2026 &nbsp;|&nbsp; <strong>Version:</strong> 1.8</p>
+
+    <div class="summary">
+        <strong>Short version:</strong> RetroToon TV requires no account, displays no advertisements, contains no analytics or tracking SDKs, and does not sell or share personal data. Your library, playlists, offline downloads, and parental settings stay on your device.
+    </div>
+
+    <p>This Privacy Policy explains how <strong>RetroToon TV</strong> ("the app", "we", "us", "our") handles information when you use the app on Android mobile devices, tablets, and Android TV.</p>
+
+    <h2>1. Information We Do Not Collect</h2>
+    <p>RetroToon TV does <strong>not</strong> collect, transmit to our servers, rent, or sell personally identifiable information. Specifically:</p>
+    <ul>
+        <li>No account registration, sign-in, email address, or profile is required.</li>
+        <li>No third-party advertising SDKs, ad identifiers, or cross-app trackers are included.</li>
+        <li>No behavioral analytics, telemetry, crash-reporting beacons, or device fingerprinting SDKs are bundled.</li>
+    </ul>
+
+    <h2>2. Data Stored Locally on Your Device</h2>
+    <p>To deliver a responsive, local-first viewing experience, RetroToon TV stores the following data strictly on your device using Android's private app storage (Room database, SharedPreferences, and app-specific download directory):</p>
+    <ul>
+        <li><strong>Library &amp; Viewing History:</strong> Watchlist items, favorite series, playback progress, resume positions, and Up Next queue state.</li>
+        <li><strong>Playlists &amp; Search Preferences:</strong> Custom user playlists, smart auto-playlist state, search filter selections, and recent search queries (which you can clear at any time).</li>
+        <li><strong>Playback &amp; Download Settings:</strong> Preferred vintage video filter (Clean, 1930s sepia, B&amp;W, CRT), aspect ratio, playback speed, closed-caption styling, Wi-Fi-only download preference, offline storage limit cap, and bedtime sleep timer preference.</li>
+        <li><strong>Offline Video Downloads:</strong> Public-domain MP4 video files that you explicitly choose to download for offline playback, saved in your device's app-managed downloads storage.</li>
+        <li><strong>Kids Safe Mode &amp; Parental Controls:</strong> Daily watch-time counters, daily limit settings, and your optional 4-digit parental PIN. The PIN is stored locally as a salted SHA-256 cryptographic hash—never in plain text, never transmitted over the network, and never included in JSON backups.</li>
+        <li><strong>Android TV Watch Next Integration:</strong> On Android TV devices, RetroToon TV may publish in-progress cartoon entries to your TV's local Watch Next home screen row via Android's TV Provider API so you can resume playback directly.</li>
+    </ul>
+
+    <h2>3. Local JSON Backup &amp; Restore</h2>
+    <p>You may optionally export or restore your custom playlists, favorites, favorite series, and playback preferences as a local JSON file using the Android Storage Access Framework (system file picker). Backup files remain strictly where you choose to save them and <strong>never</strong> contain your parental PIN hash or optional Gemini API key.</p>
+
+    <h2>4. Voice Search &amp; Permissions</h2>
+    <p>RetroToon TV follows a least-privilege permission model:</p>
+    <ul>
+        <li><strong>No Microphone Permission:</strong> Voice search delegates to the Android system speech recognizer dialog (<code>RecognizerIntent</code>). RetroToon TV does not request <code>RECORD_AUDIO</code> and never accesses raw microphone audio.</li>
+        <li><strong>No Broad Media Storage Permissions:</strong> RetroToon TV does not request broad access to your photos, videos, or external storage.</li>
+        <li><strong>Network &amp; Playback:</strong> Standard internet/network-state permissions are used to stream and download public-domain videos, detect Wi-Fi for Wi-Fi-only downloads, and run background media playback via Android's <code>MediaSessionService</code> foreground service.</li>
+    </ul>
+
+    <h2>5. Third-Party Services &amp; External Links</h2>
+    <p>When you browse, search, stream, or download cartoons, or optionally enable extra features, your device connects directly to the relevant third-party service:</p>
+    <ul>
+        <li><strong>Internet Archive (archive.org):</strong> RetroToon TV queries the public Internet Archive API to retrieve metadata, captions, thumbnails, and public-domain video streams (pre-1960 cartoons and serials). Direct requests from your device are subject to the <a href="https://archive.org/about/terms" rel="noopener noreferrer">Internet Archive Terms of Use and Privacy Policy</a>.</li>
+        <li><strong>Optional Bring-Your-Own-Key (BYOK) Gemini API:</strong> The built-in Archival Film Historian works 100% locally on your device by default with no API key. Only if you manually enter your own Google AI Studio Gemini API key in Settings and submit a question does the app send that question and cartoon metadata directly to Google's Gemini API using your own key and quota. Your key is stored only locally on your device and can be cleared anytime.</li>
+        <li><strong>Voluntary Support Links:</strong> External links to PayPal or Ko-fi (hidden when Kids Safe Mode is active) open only if you intentionally tap them. We receive no payment card details inside the app.</li>
+    </ul>
+
+    <h2>6. Children's Privacy &amp; Family Controls</h2>
+    <p>RetroToon TV is designed for general audiences and classic-cartoon families and does not knowingly collect personal information from children. Parents can enable <strong>Kids Safe Mode</strong> to protect settings with a 4-digit PIN, enforce daily watch-time limits with a bedtime lock screen, and hide voluntary support and external links.</p>
+
+    <h2>7. Your Choices &amp; Data Deletion</h2>
+    <p>You stay in complete control of all local app data at all times:</p>
+    <ul>
+        <li>Clear watch history, recent searches, catalog cache, or all offline downloads directly inside RetroToon TV's <strong>Settings</strong> or <strong>Search</strong> screens.</li>
+        <li>Delete individual playlists, favorites, or downloaded shorts with one tap.</li>
+        <li>Remove all app data permanently by clearing app storage in Android Settings or uninstalling RetroToon TV.</li>
+    </ul>
+
+    <h2>8. Changes to This Privacy Policy</h2>
+    <p>We may update this Privacy Policy to reflect new features or legal requirements. Any updates will be posted here with an updated "Last updated" date.</p>
+
+    <h2>9. Contact Us</h2>
+    <p>If you have any questions or privacy requests regarding RetroToon TV, please contact us at:<br>
+        <a href="mailto:tuyenctbk@gmail.com">tuyenctbk@gmail.com</a></p>
+
+    <footer>
+        RetroToon TV &mdash; Classic Public Domain Animation preserved via the Internet Archive. No ads. No tracking. Local-first.
+    </footer>
+</main>
 </body>
 </html>

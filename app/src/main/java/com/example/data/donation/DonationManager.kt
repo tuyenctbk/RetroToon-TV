@@ -32,9 +32,9 @@ class DonationManager(private val context: Context) {
         private const val KEY_AUTO_PROMPT_DISMISSED = "auto_prompt_dismissed_time"
 
         // Cooldowns
-        private const val BANNER_COOLDOWN_MS = 14 * 24 * 60 * 60 * 1000L // 14 days
-        private const val AUTO_PROMPT_COOLDOWN_MS = 30 * 24 * 60 * 60 * 1000L // 30 days
-        private const val QUALIFYING_DAYS_MS = 2 * 24 * 60 * 60 * 1000L // 2 days since install
+        private const val BANNER_COOLDOWN_MS = 30L * 24 * 60 * 60 * 1000L // 30 days
+        private const val AUTO_PROMPT_COOLDOWN_MS = 60L * 24 * 60 * 60 * 1000L // 60 days
+        private const val QUALIFYING_DAYS_MS = 7L * 24 * 60 * 60 * 1000L // 7 days since install
     }
 
     init {
@@ -84,13 +84,13 @@ class DonationManager(private val context: Context) {
         val sessions = prefs.getInt(KEY_SESSION_COUNT, 0)
 
         // Satisfaction Safeguards:
-        // 1. Min 2 days since install
+        // 1. Min 7 days since install
         if (now - installTime < QUALIFYING_DAYS_MS) return false
-        // 2. Min 3 successful operations
-        if (opsCount < 3) return false
-        // 3. Min 3 sessions
-        if (sessions < 3) return false
-        // 4. 14-day cooldown after dismissal
+        // 2. Min 8 successful operations
+        if (opsCount < 8) return false
+        // 3. Min 6 sessions
+        if (sessions < 6) return false
+        // 4. 30-day cooldown after dismissal
         if (now - dismissedTime < BANNER_COOLDOWN_MS) return false
 
         return true
@@ -108,8 +108,8 @@ class DonationManager(private val context: Context) {
         val dismissedTime = prefs.getLong(KEY_AUTO_PROMPT_DISMISSED, 0L)
         val opsCount = prefs.getInt(KEY_OPS_COUNT, 0)
 
-        // 7+ operations and 30-day cooldown
-        if (opsCount < 7) return false
+        // 15+ operations and 60-day cooldown
+        if (opsCount < 15) return false
         if (now - installTime < QUALIFYING_DAYS_MS) return false
         if (now - dismissedTime < AUTO_PROMPT_COOLDOWN_MS) return false
 
@@ -139,7 +139,7 @@ class DonationManager(private val context: Context) {
         } catch (_: Exception) {
             try {
                 val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                cm.setPrimaryClip(ClipData.newPlainText("Donation Link", url))
+                cm.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.clipboard_donation_link), url))
                 Toast.makeText(context, context.getString(R.string.no_browser_link_copied, url), Toast.LENGTH_LONG).show()
             } catch (_: Exception) {}
         }
