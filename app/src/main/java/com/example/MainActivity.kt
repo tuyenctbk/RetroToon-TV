@@ -1,5 +1,8 @@
 package com.example
 
+import com.example.update.InAppUpdateController
+import com.example.update.InAppUpdateHost
+
 import android.app.PictureInPictureParams
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -56,6 +59,14 @@ import com.example.ui.splash.RetroSplashScreen
 import com.example.ui.theme.RetroToonTheme
 
 class MainActivity : ComponentActivity() {
+    private lateinit var inAppUpdateController: InAppUpdateController
+
+    private val inAppUpdateLauncher = registerForActivityResult(
+        ActivityResultContracts.StartIntentSenderForResult()
+    ) { result ->
+        inAppUpdateController.handleActivityResult(result.resultCode)
+    }
+
 
     private val viewModel: RetroToonViewModel by viewModels()
 
@@ -64,6 +75,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        inAppUpdateController = InAppUpdateController(this).also {
+            it.attach(inAppUpdateLauncher)
+        }
+        inAppUpdateController.checkForUpdates(manual = false, autoLaunchFlow = true)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.parseColor("#09080D"))
@@ -72,6 +87,8 @@ class MainActivity : ComponentActivity() {
             handleDeepLinkIntent(intent)
         }
         setContent {
+            InAppUpdateHost(controller = inAppUpdateController) {
+
             RetroToonTheme {
                 RetroToonApp(
                     viewModel = viewModel,
@@ -80,6 +97,8 @@ class MainActivity : ComponentActivity() {
                     onResetOrientation = { resetOrientationIfMobile() },
                     onKeepScreenAwakeChanged = { awake -> updateKeepScreenAwake(awake) }
                 )
+            }
+        
             }
         }
     }
@@ -120,6 +139,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (::inAppUpdateController.isInitialized) inAppUpdateController.resumeStalledUpdateIfNeeded()
         val shouldKeepAwake = isKeepScreenAwakeActive && viewModel.uiState.value.playingItem != null
         applyWindowKeepScreenOn(shouldKeepAwake)
     }
@@ -176,6 +196,21 @@ class MainActivity : ComponentActivity() {
         if (!isInPictureInPictureMode && isKeepScreenAwakeActive && viewModel.uiState.value.playingItem != null) {
             applyWindowKeepScreenOn(true)
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (::inAppUpdateController.isInitialized) inAppUpdateController.onStart()
+    }
+
+    override fun onStop() {
+        if (::inAppUpdateController.isInitialized) inAppUpdateController.onStop()
+        super.onStop()
+    }
+
+    override fun onDestroy() {
+        if (::inAppUpdateController.isInitialized) inAppUpdateController.onDestroy()
+        super.onDestroy()
     }
 }
 
